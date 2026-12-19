@@ -286,10 +286,12 @@ Design: warm palette, large numbers, mobile-first, and Hindi labels where cheap 
 
 ## 7. Repo structure
 ```
-/engine            # pure Python: model.py, fixes.py, optimiser.py, breakdown.py, calibrate.py, safety.py, types.py
-/engine/tests      # pytest
-/data              # materials.json, fixes.json, presets.json (each value has a "source" field)
-/functions         # Lambda handlers: forecast, plan, calibrate, rooms, cold_night_check, admin, explain
+/backend           # the one Lambda code package (SAM CodeUri)
+  /engine          # pure Python: model.py, fixes.py, optimiser.py, breakdown.py, calibrate.py, safety.py, types.py, plan.py
+  /data            # model.json, materials.json, fixes.json, presets.json, assumptions.json, demo_night.json ("source" on every value)
+  /app             # AWS-facing helpers: http.py, weather.py (Open-Meteo), store.py (DynamoDB), alerts.py
+  /functions       # Lambda handlers: forecast, plan, calibrate, rooms, cold_night_check, admin, explain
+  /tests           # pytest (run from /backend: python -m pytest -q)
 /frontend          # React + Vite app
 /infra             # github-oidc.yaml (one-time bootstrap)
 /scripts           # sanity.py (preset numbers), demo seeding, manual alert trigger

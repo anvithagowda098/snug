@@ -1,0 +1,61 @@
+name: test-and-deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["frontend/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pytest
+      - run: python -m pytest -q
+        working-directory: backend
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+      ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+    steps:
+      - name: Check deploy secrets
+        id: check
+        run: |
+          if [ -n "$ROLE_ARN" ] && [ -n "$ADMIN_API_KEY" ]; then echo "ok=true" >> "$GITHUB_OUTPUT";
+          else echo "::warning::AWS_DEPLOY_ROLE_ARN / ADMIN_API_KEY secrets not set yet - skipping deploy"; fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ok == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.ok == 'true'
+        with: {python-version: "3.12"}
+      - uses: aws-actions/setup-sam@v2
+        if: steps.check.outputs.ok == 'true'
+        with: {use-installer: true}
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.check.outputs.ok == 'true'
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: sam build
+        if: steps.check.outputs.ok == 'true'
+        run: sam build
+      - name: sam deploy
+        if: steps.check.outputs.ok == 'true'
+        run: sam deploy --no-progressbar --parameter-overrides "AdminApiKey=$ADMIN_API_KEY"
+      - name: Show outputs
+        if: steps.check.outputs.ok == 'true'
+        run: aws cloudformation describe-stacks --stack-name snug --region ap-south-1 --query "Stacks[0].Outputs" --output table
