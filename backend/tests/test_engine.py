@@ -1,0 +1,229 @@
+import itertools
+import math
+import random
+
+import pytest
+
+from engine import fixes as fx
+from engine.calibrate import Reading, calibrate
+from engine.data import demo_night, presets
+from engine.model import (MID, Night, ach_total, build_model, conductance, night_min, outdoor_at,
+                          scale_leaks, simulate)
+from engine.optimiser import best_for_budget, enumerate_plans, frontier
+from engine.plan import build_plan
+from engine.types import InputError, RoomInput
+
+
+def night_example(t_in=None):
+    d = demo_night()
+    return Night.build(d["hourly_from_18"], d["day_max_c"], d["day_min_c"], t_in_start=t_in)
+
+
+def room(**kw):
+    base = {
+        "city": "Delhi", "length_m": 4.0, "width_m": 3.0, "height_m": 3.0, "exterior_walls": 1,
+        "wall_type": "brick_230",
+        "window_groups": [{"count": 1, "width_m": 1.0, "height_m": 1.0, "frame": "aluminium",
+                           "has_visible_gaps": True, "needed_at_night": True}],
+        "door": {"material": "wood", "gap_under_door": "small"}, "open_vents": 0, "occupants": 2,
+    }
+    base.update(kw)
+    return RoomInput.from_dict(base)
+
+
+ALL_PRESETS = [RoomInput.from_dict(p["room"]) for p in presets()]
+
+
+# --- Hand-calculated room ---------------------------------------------------
+
+def test_hand_calculated_room():
+    m = build_model(room())
+    ua = sum(e.ua for e in m.elements)
+    # wall: (4*3 - 1) m2 * 2.0 = 22.0 ; window: 1 m2 * 5.8 = 5.8
+    assert ua == pytest.approx(27.8, rel=0.01)
+    # ACH = 0.5 base + 0.4 window gap + 0.3 small door gap = 1.2 ; H_inf = 0.33*1.2*36
+    assert ach_total(m) == pytest.approx(1.2)
+    h = conductance(m)
+    assert h - ua == pytest.approx(0.33 * 1.2 * 36, rel=0.01)
+    # Steady state with 2 sleeping people (140 W): dT = Q/H
+    flat = Night((5.0,) * 14, 5.0 + 140 / h, False)
+    curve = simulate(m, flat)
+    assert curve[-1] == pytest.approx(5.0 + 140 / h, rel=0.01)
+    assert 140 / h == pytest.approx(140 / 42.056, rel=0.01)
+
+
+# --- Night curve sanity -----------------------------------------------------
+
+@pytest.mark.parametrize("r", ALL_PRESETS)
+def test_night_curve_bounded_and_smooth(r):
+    night = night_example()
+    m = build_model(r)
+    curve = simulate(m, night)
+    assert all(math.isfinite(t) for t in curve)
+    h = conductance(m)
+    q_max = m.occupants_w + m.heater_w
+    t_eq_max = max(night.hourly) + q_max / h
+    assert min(curve) >= min(night.hourly) - 1e-9
+    assert max(curve) <= max(night.t_in_start, t_eq_max) + 1e-9
+    assert max(abs(b - a) for a, b in zip(curve, curve[1:])) < 1.0
+
+
+def test_outdoor_interpolation():
+    night = Night((10.0, 8.0, 6.0), 12.0, False)
+    assert outdoor_at(night, 0.5) == pytest.approx(9.0)
+    assert outdoor_at(night, 5) == 6.0
+
+
+# --- Monotonicity -----------------------------------------------------------
+
+@pytest.mark.parametrize("r", ALL_PRESETS)
+def test_adding_any_fix_never_lowers_overnight_min(r):
+    night = night_example()
+    m = build_model(r)
+    opts = fx.candidates(r)
+    rng = random.Random(1)
+    slots = list(fx.slots(opts).values())
+    for _ in range(60):
+        chosen = [rng.choice([None] + s) for s in slots]
+        chosen = [o for o in chosen if o is not None]
+        base_min = night_min(fx.apply(m, chosen), night)
+        used = {o.slot for o in chosen}
+        for o in opts:
+            if o.slot in used:
+                continue
+            assert night_min(fx.apply(m, chosen + [o]), night) >= base_min - 1e-9
+
+
+# --- Optimiser --------------------------------------------------------------
+
+@pytest.mark.parametrize("r", ALL_PRESETS)
+@pytest.mark.parametrize("budget", [0, 100, 200, 500, 1000])
+def test_optimiser_respects_budget_and_exclusivity(r, budget):
+    night = night_example()
+    best = best_for_budget(enumerate_plans(build_model(r), night, fx.candidates(r)), budget)
+    assert best.cost <= budget
+    slots = [o.slot for o in best.options]
+    assert len(slots) == len(set(slots))
+
+
+def brute_force(r, night, budget):
+    m = build_model(r)
+    opts = fx.candidates(r)
+    base = night_min(m, night)
+    best = None
+    for n in range(len(opts) + 1):
+        for combo in itertools.combinations(opts, n):
+            if len({o.slot for o in combo}) != len(combo):
+                continue
+            cost = sum(o.cost_inr for o in combo)
+            if cost > budget:
+                continue
+            gain = night_min(fx.apply(m, combo), night) - base
+            key = (-round(gain, 9), cost, len(combo))
+            if best is None or key < best[0]:
+                best = (key, gain, cost)
+    return best
+
+
+@pytest.mark.parametrize("budget", [0, 150, 300, 600])
+def test_optimiser_matches_brute_force(budget):
+    r = room(open_vents=1, top_floor_exposed_roof=True,
+             window_groups=[{"count": 1, "width_m": 1.0, "height_m": 1.0, "has_visible_gaps": True,
+                             "needed_at_night": False}])
+    night = night_example()
+    best = best_for_budget(enumerate_plans(build_model(r), night, fx.candidates(r)), budget)
+    _, gain, cost = brute_force(r, night, budget)
+    assert best.gain == pytest.approx(gain, abs=1e-9)
+    assert best.cost == cost
+
+
+@pytest.mark.parametrize("r", ALL_PRESETS)
+def test_frontier_has_no_dominated_points(r):
+    front = frontier(enumerate_plans(build_model(r), night_example(), fx.candidates(r)))
+    assert front[0].cost == 0
+    for a in front:
+        for b in front:
+            if a is b:
+                continue
+            assert not (b.cost <= a.cost and b.gain >= a.gain - 1e-12 and (b.cost < a.cost or b.gain > a.gain + 1e-12))
+
+
+def test_dominated_option_never_chosen(monkeypatch):
+    """Make the bought stopper exactly as good as the free towel: it must never be picked."""
+    import engine.data as data
+    cat = [dict(f) for f in data.fix_catalogue()]
+    for f in cat:
+        if f["id"] == "door_draft_stopper":
+            f["effect"] = {"leak": {"door_gap": 0.6}}
+    monkeypatch.setattr(fx, "fix_catalogue", lambda: cat)
+    r = room(door={"material": "wood", "gap_under_door": "large"})
+    front = frontier(enumerate_plans(build_model(r), night_example(), fx.candidates(r)))
+    assert all(o.fix_id != "door_draft_stopper" for e in front for o in e.options)
+
+
+# --- Safety -----------------------------------------------------------------
+
+@pytest.mark.parametrize("r", ALL_PRESETS)
+def test_combustion_keeps_ventilation_and_never_seals(r):
+    d = r.to_dict()
+    d["heating"] = "combustion"
+    rc = RoomInput.from_dict(d)
+    m = build_model(rc)
+    opts = fx.candidates(rc)
+    assert {o.fix_id for o in opts} <= {"thick_curtain", "bubble_wrap_glass", "insulation_film"}
+    for plan in enumerate_plans(m, night_example(), opts):
+        assert ach_total(fx.apply(m, plan.options)) >= 1.5 - 1e-9
+        assert not any(o.fix_id in ("cover_vents", "door_towel", "door_draft_stopper", "seal_window_gaps")
+                       for o in plan.options)
+    out = build_plan(rc, night_example())
+    assert out["warnings"] and out["warnings"][0]["code"] == "combustion_co"
+    assert "carbon monoxide" in out["warnings"][0]["message"]
+
+
+# --- Calibration ------------------------------------------------------------
+
+@pytest.mark.parametrize("true_k", [0.6, 1.0, 1.7, 2.5])
+def test_calibration_recovers_known_ach(true_k):
+    r = room()
+    night = night_example()
+    m = build_model(r)
+    truth = scale_leaks(m, true_k)
+    from engine.model import clock_to_offset
+    t1, t2 = clock_to_offset(22), clock_to_offset(6)
+    end = simulate(truth, night, heater_w=0.0, t0_h=t1, t_in0=14.0, t1_h=t2)[-1]
+    res = calibrate(m, night, Reading(22, 14.0), Reading(6, end))
+    assert res["clamped"] is None
+    assert res["ach_multiplier"] == pytest.approx(true_k, rel=0.05)
+
+
+def test_calibration_rejects_bad_times():
+    with pytest.raises(InputError):
+        calibrate(build_model(room()), night_example(), Reading(6, 12), Reading(22, 14))
+
+
+# --- Input validation -------------------------------------------------------
+
+def test_input_errors_are_collected():
+    with pytest.raises(InputError) as e:
+        RoomInput.from_dict({"city": "", "length_m": -1, "heating": "nuclear"})
+    msg = str(e.value)
+    assert "city" in msg and "length_m" in msg and "heating" in msg
+
+
+def test_window_larger_than_wall_rejected():
+    with pytest.raises(InputError):
+        room(window_groups=[{"count": 10, "width_m": 3, "height_m": 3}])
+
+
+# --- Plan output ------------------------------------------------------------
+
+@pytest.mark.parametrize("r", ALL_PRESETS)
+def test_plan_output_shape(r):
+    out = build_plan(r, night_example())
+    assert out["estimate"] is True and out["assumptions"]
+    best = out["frontier"][out["best_index"]]
+    assert best["cost_inr"] <= r.budget_inr
+    assert len(out["curve_times"]) == len(out["baseline"]["curves"]["mid"])
+    assert abs(sum(i["share"] for i in out["breakdown"]) - 1) < 0.01
+    for p in out["frontier"]:
+        assert p["gain_c"]["low"] <= p["gain_c"]["mid"] <= p["gain_c"]["high"]
