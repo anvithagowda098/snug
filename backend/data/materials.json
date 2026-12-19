@@ -1,0 +1,22 @@
+{
+  "_comment": "U-values in W/(m2 K). Engineering approximations; sources to be filled in by a human.",
+  "wall": {
+    "brick_230":    {"label": "230 mm brick, plastered", "u": 2.0, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"},
+    "brick_115":    {"label": "115 mm brick, plastered", "u": 3.1, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"},
+    "concrete_150": {"label": "150 mm concrete wall",    "u": 3.5, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"},
+    "aac_200":      {"label": "200 mm AAC block",        "u": 0.8, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"}
+  },
+  "roof": {
+    "rcc_150":                {"label": "150 mm RCC roof, exposed", "u": 3.2, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"},
+    "rcc_with_false_ceiling": {"label": "RCC roof + false ceiling", "u": 2.0, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"},
+    "tin_sheet":              {"label": "Tin sheet roof",           "u": 6.0, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"}
+  },
+  "window": {
+    "aluminium": {"label": "Single glazing, aluminium frame", "u": 5.8, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"},
+    "wood":      {"label": "Single glazing, wood frame",      "u": 4.8, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"}
+  },
+  "door": {
+    "wood":  {"label": "Wooden door", "u": 2.6, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"},
+    "metal": {"label": "Metal door",  "u": 5.8, "source": "TODO: verify (ECBC / ISO 6946 / CIBSE Guide A)"}
+  }
+}

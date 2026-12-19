@@ -1,0 +1,32 @@
+{
+  "_comment": "Model constants. Every value is an engineering approximation unless the source says otherwise.",
+  "air_heat_capacity_w_per_m3k_per_ach": {"value": 0.33, "source": "Physics: rho_air * c_p ~= 1.2 kg/m3 * 1005 J/(kg K) = 0.335 Wh/(m3 K)"},
+  "ach_base": {"value": 0.5, "source": "TODO: verify (CIBSE Guide A / ASHRAE Fundamentals)"},
+  "ach_window_gap_per_window": {"value": 0.4, "source": "TODO: verify"},
+  "ach_door_gap": {"value": {"none": 0.0, "small": 0.3, "large": 0.6}, "source": "TODO: verify"},
+  "ach_per_open_vent": {"value": 0.3, "source": "TODO: verify"},
+  "ach_floor": {"value": 0.3, "source": "TODO: verify (minimum fresh-air rate)"},
+  "ach_combustion_min": {"value": 1.5, "source": "Safety rule for rooms with combustion heaters (project rule, conservative)"},
+  "ach_calibration_range": {"value": [0.3, 5.0], "source": "Project rule"},
+  "masonry_volumetric_heat_capacity_j_per_m3k": {"value": 1500000, "source": "TODO: verify (brick/concrete ~1.4-2.0e6 J/(m3 K))"},
+  "effective_mass_depth_m": {"value": 0.05, "source": "TODO: verify (overnight effective penetration depth, assumption)"},
+  "occupant_sleeping_w": {"value": 70, "source": "TODO: verify (CIBSE Guide A, sleeping adult sensible gain)"},
+  "door_area_m2": {"value": 1.89, "source": "Assumption: 0.9 m x 2.1 m door"},
+  "heater_w": {"value": {"electric_1kw": 1000, "electric_2kw": 2000}, "source": "Nameplate rating"},
+  "equivalence_heater_w": {"value": 1000, "source": "Project choice: compare against a 1 kW heater"},
+  "heater_start_hour": {"value": 20, "source": "Assumption: heater switched on at 20:00"},
+  "sim_start_hour": {"value": 18, "source": "Project choice"},
+  "sim_end_hour": {"value": 7, "source": "Project choice"},
+  "sim_dt_min": {"value": 10, "source": "Project choice (stable for forward Euler at these time constants)"},
+  "sleep_window_start_hour": {"value": 22, "source": "Project choice: overnight minimum is taken from 22:00 to 07:00"},
+  "report_hour": {"value": 5, "source": "Project choice: report the 05:00 temperature"},
+  "start_temp_offset_c": {"value": 2.0, "source": "Assumption: indoor at 18:00 ~ daily mean outdoor + 2 C"},
+  "scenarios": {"value": {
+      "low":  {"u": 1.2, "ach": 1.4, "c": 0.7},
+      "mid":  {"u": 1.0, "ach": 1.0, "c": 1.0},
+      "high": {"u": 0.8, "ach": 0.7, "c": 1.3}
+    }, "source": "Project choice: uncertainty band"},
+  "cost_round_inr": {"value": 10, "source": "Presentation: round fix costs up to the nearest 10 rupees"},
+  "alert_outdoor_min_c": {"value": 7.0, "source": "Project choice"},
+  "alert_room_min_c": {"value": 12.0, "source": "Project choice"}
+}

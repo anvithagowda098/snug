@@ -1,0 +1,7 @@
+{
+  "_comment": "EXAMPLE cold-night profile for demos when the live forecast is not cold. Always shown with an EXAMPLE badge.",
+  "label": "EXAMPLE cold night",
+  "hourly_from_18": [11.0, 10.0, 9.0, 8.2, 7.5, 6.8, 6.2, 5.6, 5.1, 4.7, 4.3, 4.0, 3.9, 4.6],
+  "day_max_c": 17.0,
+  "day_min_c": 3.9
+}

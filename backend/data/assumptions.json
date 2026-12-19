@@ -1,0 +1,13 @@
+{
+  "assumptions": [
+    "All numbers are estimates from a simplified physics model, not measurements.",
+    "The room is modelled as one air-and-masonry node (lumped 1R1C) from 18:00 to 07:00.",
+    "Material U-values and fix effects are engineering approximations.",
+    "Heat lost through the floor and to neighbouring rooms is ignored.",
+    "Windows are assumed to be in outside walls; the door leads to a corridor unless marked as outside.",
+    "If you don't give an indoor temperature at 18:00, it is assumed to be the day's mean outdoor temperature + 2 C.",
+    "Each sleeping person adds about 70 W of heat; an electric heater is assumed to start at 20:00.",
+    "Heat from angithi, coal, kerosene or gas heaters is not modelled.",
+    "The range comes from three scenarios that vary U-values, air leakage and thermal mass."
+  ]
+}

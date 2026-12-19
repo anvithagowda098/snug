@@ -1,0 +1,102 @@
+{
+  "_comment": "Fix catalogue. Effect sizes and costs are assumptions (editable). R values in m2 K/W, added in series.",
+  "fixes": [
+    {
+      "id": "seal_window_gaps", "scope": "window_group", "applies": "window_has_gaps", "exclusive": null,
+      "title": "Seal the window gaps", "title_hi": "खिड़की की दरारें बंद करें",
+      "effect": {"leak": {"window_gap": 0.8}},
+      "cost": {"per": "window", "inr": 120},
+      "confidence": "medium",
+      "what_to_do": ["Close the window and look for light or feel for cold air around the frame.", "Press foam weather-strip tape (or paper tape over newspaper strips) along every gap.", "Leave one window you open in the day easy to peel back."],
+      "why": "window_gap",
+      "source": "TODO: verify effect size"
+    },
+    {
+      "id": "door_towel", "scope": "room", "applies": "door_gap", "exclusive": "door",
+      "title": "Roll a towel against the door gap", "title_hi": "दरवाज़े के नीचे तौलिया",
+      "effect": {"leak": {"door_gap": 0.6}},
+      "cost": {"per": "fixed", "inr": 0},
+      "confidence": "medium",
+      "what_to_do": ["Roll an old towel or bedsheet tightly.", "Lay it along the bottom of the door after you close it for the night."],
+      "why": "door_gap",
+      "source": "TODO: verify effect size"
+    },
+    {
+      "id": "door_draft_stopper", "scope": "room", "applies": "door_gap", "exclusive": "door",
+      "title": "Fit a door draught stopper", "title_hi": "दरवाज़े का ड्राफ़्ट स्टॉपर",
+      "effect": {"leak": {"door_gap": 0.8}},
+      "cost": {"per": "fixed", "inr": 150},
+      "confidence": "medium",
+      "what_to_do": ["Buy a stick-on or slide-under door draught stopper (local hardware shop or online).", "Cut it to the door's width and fix it to the bottom edge."],
+      "why": "door_gap",
+      "source": "TODO: verify effect size and price"
+    },
+    {
+      "id": "cover_vents", "scope": "room", "applies": "open_vents", "exclusive": null,
+      "title": "Cover unused vents and holes", "title_hi": "बेकार छेद ढकें",
+      "effect": {"leak": {"vents": 0.8}},
+      "cost": {"per": "vent", "inr": 50},
+      "confidence": "medium",
+      "what_to_do": ["Find unused exhaust-fan holes, vents or broken panes.", "Cover each with cardboard or a plastic sheet and tape the edges.", "Never cover a vent if you use any heater that burns fuel."],
+      "why": "vents",
+      "source": "TODO: verify effect size"
+    },
+    {
+      "id": "bubble_wrap_glass", "scope": "window_group", "applies": "any_window", "exclusive": "glazing",
+      "title": "Stick bubble wrap on the glass", "title_hi": "शीशे पर बबल रैप",
+      "effect": {"r_add": {"window": 0.12}},
+      "cost": {"per": "m2_glass", "inr": 120},
+      "confidence": "low",
+      "what_to_do": ["Cut bubble wrap to the size of each pane.", "Spray the glass lightly with water and press the bubble side onto it. It stays on and peels off cleanly."],
+      "why": "window",
+      "source": "TODO: verify effect size"
+    },
+    {
+      "id": "insulation_film", "scope": "window_group", "applies": "any_window", "exclusive": "glazing",
+      "title": "Fit window insulation film", "title_hi": "खिड़की पर इंसुलेशन फ़िल्म",
+      "effect": {"r_add": {"window": 0.18}},
+      "cost": {"per": "window", "inr": 300},
+      "confidence": "medium",
+      "what_to_do": ["Stick the double-sided tape from the kit around the window frame.", "Stretch the film over it and shrink it tight with a hair dryer."],
+      "why": "window",
+      "source": "TODO: verify effect size and price"
+    },
+    {
+      "id": "thick_curtain", "scope": "window_group", "applies": "any_window", "exclusive": "cover",
+      "title": "Hang a thick curtain and close it at night", "title_hi": "मोटा पर्दा",
+      "effect": {"r_add": {"window": 0.10}, "leak": {"window_gap": 0.3}},
+      "cost": {"per": "window", "inr": 500},
+      "confidence": "low",
+      "what_to_do": ["Hang a thick curtain (or a spare blanket) that reaches below the sill.", "Open it to let the sun in by day; close it at sunset."],
+      "why": "window",
+      "source": "TODO: verify effect size and price"
+    },
+    {
+      "id": "thermocol_panel", "scope": "window_group", "applies": "window_not_needed_at_night", "exclusive": "cover",
+      "title": "Fit a thermocol panel over the window at night", "title_hi": "रात में थर्मोकोल पैनल",
+      "effect": {"r_add": {"window": 0.60}},
+      "cost": {"per": "window", "inr": 100},
+      "confidence": "high",
+      "what_to_do": ["Buy a 25 mm thermocol (EPS) sheet from a stationery shop.", "Cut it to fit snugly inside the window frame.", "Push it in at night; take it out in the morning for daylight."],
+      "why": "window",
+      "source": "TODO: verify (25 mm EPS R ~0.6-0.7 m2K/W)"
+    },
+    {
+      "id": "thermocol_ceiling", "scope": "room", "applies": "exposed_roof", "exclusive": null,
+      "title": "Line the ceiling with thermocol", "title_hi": "छत पर थर्मोकोल",
+      "effect": {"r_add": {"roof": 0.50}},
+      "cost": {"per": "m2_roof", "inr": 60},
+      "confidence": "high",
+      "what_to_do": ["Buy 20-25 mm thermocol sheets to cover the ceiling area.", "Fix them to the ceiling with double-sided tape or a few screws and washers.", "Keep them well away from lights and fans."],
+      "why": "roof",
+      "source": "TODO: verify effect size and price"
+    }
+  ],
+  "combustion_allowed": ["thick_curtain", "bubble_wrap_glass", "insulation_film"],
+  "free_tips": [
+    {"title": "Move the bed away from the window and the outside wall", "title_hi": "बिस्तर खिड़की से दूर"},
+    {"title": "Open curtains to the sun by day, close them at sunset", "title_hi": "दिन में धूप, शाम को पर्दा"},
+    {"title": "Layer bedding: a sheet under you stops cold from the mattress", "title_hi": "बिस्तर की परतें"},
+    {"title": "Fill a hot-water bottle before bed", "title_hi": "गर्म पानी की बोतल"}
+  ]
+}

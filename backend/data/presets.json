@@ -1,0 +1,53 @@
+{
+  "_comment": "Typical rooms. Dimensions and features are illustrative assumptions, not survey data.",
+  "presets": [
+    {
+      "id": "hostel", "label": "Hostel room", "label_hi": "हॉस्टल का कमरा",
+      "room": {
+        "city": "Delhi", "length_m": 3.5, "width_m": 3.0, "height_m": 3.0,
+        "exterior_walls": 1, "wall_type": "brick_230",
+        "top_floor_exposed_roof": false, "roof_type": "rcc_150",
+        "window_groups": [{"count": 1, "width_m": 1.2, "height_m": 1.2, "frame": "aluminium", "has_visible_gaps": true, "needed_at_night": true}],
+        "door": {"material": "wood", "gap_under_door": "large", "is_exterior": false},
+        "open_vents": 0, "occupants": 2, "heating": "none", "heater_hours": 0,
+        "budget_inr": 200, "tariff_inr_per_kwh": 7.0
+      }
+    },
+    {
+      "id": "pg", "label": "PG room", "label_hi": "पीजी का कमरा",
+      "room": {
+        "city": "Patna", "length_m": 3.5, "width_m": 3.0, "height_m": 3.0,
+        "exterior_walls": 2, "wall_type": "brick_230",
+        "top_floor_exposed_roof": false, "roof_type": "rcc_150",
+        "window_groups": [{"count": 1, "width_m": 1.2, "height_m": 1.5, "frame": "aluminium", "has_visible_gaps": true, "needed_at_night": true}],
+        "door": {"material": "wood", "gap_under_door": "large", "is_exterior": false},
+        "open_vents": 1, "occupants": 2, "heating": "none", "heater_hours": 0,
+        "budget_inr": 200, "tariff_inr_per_kwh": 7.0
+      }
+    },
+    {
+      "id": "top_floor", "label": "Top-floor bedroom", "label_hi": "सबसे ऊपर का कमरा",
+      "room": {
+        "city": "Lucknow", "length_m": 4.0, "width_m": 3.5, "height_m": 3.0,
+        "exterior_walls": 2, "wall_type": "brick_230",
+        "top_floor_exposed_roof": true, "roof_type": "rcc_150",
+        "window_groups": [{"count": 2, "width_m": 1.2, "height_m": 1.5, "frame": "aluminium", "has_visible_gaps": true, "needed_at_night": false}],
+        "door": {"material": "wood", "gap_under_door": "small", "is_exterior": false},
+        "open_vents": 1, "occupants": 2, "heating": "none", "heater_hours": 0,
+        "budget_inr": 500, "tariff_inr_per_kwh": 7.0
+      }
+    },
+    {
+      "id": "parents", "label": "Parents' ground-floor room", "label_hi": "माता-पिता का कमरा",
+      "room": {
+        "city": "Jaipur", "length_m": 3.5, "width_m": 3.5, "height_m": 3.0,
+        "exterior_walls": 1, "wall_type": "brick_230",
+        "top_floor_exposed_roof": false, "roof_type": "rcc_150",
+        "window_groups": [{"count": 1, "width_m": 1.0, "height_m": 1.2, "frame": "wood", "has_visible_gaps": true, "needed_at_night": true}],
+        "door": {"material": "wood", "gap_under_door": "large", "is_exterior": false},
+        "open_vents": 0, "occupants": 2, "heating": "electric_1kw", "heater_hours": 2,
+        "budget_inr": 300, "tariff_inr_per_kwh": 7.0
+      }
+    }
+  ]
+}
