@@ -76,7 +76,9 @@ class Night:
               label: str = "", is_example: bool = False) -> "Night":
         assumed = t_in_start is None
         if assumed:
-            t_in_start = (day_max + day_min) / 2 + constants()["start_temp_offset_c"]
+            # Indoor at 18:00 ~ the day's mean outdoor temperature + offset, but never below the
+            # 18:00 outdoor temperature + offset (a cold morning must not make the evening room colder than outside).
+            t_in_start = max((day_max + day_min) / 2, hourly[0]) + constants()["start_temp_offset_c"]
         return Night(tuple(float(x) for x in hourly), float(t_in_start), assumed, label, is_example)
 
 

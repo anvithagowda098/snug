@@ -20,7 +20,7 @@
   "sim_dt_min": {"value": 10, "source": "Project choice (stable for forward Euler at these time constants)"},
   "sleep_window_start_hour": {"value": 22, "source": "Project choice: overnight minimum is taken from 22:00 to 07:00"},
   "report_hour": {"value": 5, "source": "Project choice: report the 05:00 temperature"},
-  "start_temp_offset_c": {"value": 2.0, "source": "Assumption: indoor at 18:00 ~ daily mean outdoor + 2 C"},
+  "start_temp_offset_c": {"value": 2.0, "source": "Assumption: indoor at 18:00 ~ max(daily mean outdoor, outdoor at 18:00) + 2 C"},
   "scenarios": {"value": {
       "low":  {"u": 1.2, "ach": 1.4, "c": 0.7},
       "mid":  {"u": 1.0, "ach": 1.0, "c": 1.0},

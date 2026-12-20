@@ -118,4 +118,6 @@ def test_night_from_forecast_and_night_start():
     assert start.isoformat() == "2026-12-19"
     night = weather.night_from_forecast(fc, start)
     assert len(night.hourly) == 14 and night.t_in_assumed
-    assert night.t_in_start == pytest.approx((15 + 4) / 2 + 2)
+    # mean of the day is 9.5 C but it is 11.8 C outside at 18:00, so the room starts at 11.8 + 2
+    assert night.t_in_start == pytest.approx(max((15 + 4) / 2, night.hourly[0]) + 2)
+    assert night.t_in_start == pytest.approx(13.8)

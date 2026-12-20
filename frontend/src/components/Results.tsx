@@ -61,7 +61,7 @@ export function Results({ plan, room, demo, onEdit, onPlan }: {
             </p>
             <p className="mt-1 text-sm text-ink-2">
               {p.fixes.length > 0
-                ? <>with the {fmtInr(p.cost_inr)} plan: {fmtGain(p.gain_c.mid)} at the coldest hour (likely {p.gain_c.low.toFixed(1)} to {p.gain_c.high.toFixed(1)})</>
+                ? <>with the {fmtInr(p.cost_inr)} plan: {fmtGain(p.gain_c.mid)} at the coldest hour{p.gain_c.high >= 0.05 && <> (likely {p.gain_c.low.toFixed(1)} to {p.gain_c.high.toFixed(1)})</>}</>
                 : <>as it is (likely {base5.low.toFixed(1)} to {base5.high.toFixed(1)}°C)</>}
             </p>
           </div>
