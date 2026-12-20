@@ -45,4 +45,5 @@ export type ExplainBody = {
   heater: { mode: 'saving'; hours: number; inr: number } | { mode: 'equivalent'; kw: number; hours: number }
   combustion: boolean
 }
-export const explainPlan = (body: ExplainBody) => post<{ text: string; model: string }>('/explain', body)
+export type Explanation = { text: string; model: string; audio: { mime: string; b64: string; voice: string } | null }
+export const explainPlan = (body: ExplainBody) => post<Explanation>('/explain', body)

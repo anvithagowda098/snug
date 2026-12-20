@@ -3,7 +3,7 @@ Transform: AWS::Serverless-2016-10-31
 Description: >-
   Snug: make your room warmer tonight on a small budget. HTTP API + Lambda (physics engine),
   DynamoDB (rooms, plans, alert log), EventBridge Scheduler + SNS (4 pm cold-night email),
-  Bedrock (plain-language explanation of a computed plan).
+  Bedrock + Polly (plain-language explanation of a computed plan, read aloud).
 
 Parameters:
   AdminApiKey:
@@ -91,6 +91,9 @@ Resources:
                 - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*"
                 - "arn:aws:bedrock:*::foundation-model/amazon.nova-*"
                 - "arn:aws:bedrock:::foundation-model/amazon.nova-*"
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
       Events:
         Post: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /explain, Method: POST}}
 

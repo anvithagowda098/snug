@@ -335,3 +335,21 @@ def test_explain_falls_back_and_rejects_unchecked_replies():
 def test_explain_clean_fixes_rupee_on_temperature():
     from app.explain import _clean
     assert _clean("**तापमान ₹16.9°C से ₹ 17.3 °C** और लागत ₹170") == "तापमान 16.9°C से 17.3 °C और लागत ₹170"
+
+
+def test_speech_text_and_voice_fallback():
+    import io
+    from app.speech import speakable, synthesize
+    assert speakable("Costs ₹170, cuts 15%, room −2.5°C to 0.2-0.5 °C", "en") == \
+        "Costs 170 rupees, cuts 15 percent, room minus 2.5 degrees to 0.2-0.5 degrees"
+    assert speakable("लागत ₹170, 16.8°C", "hi") == "लागत 170 रुपये, 16.8 डिग्री"
+    voices = []
+
+    def polly(**kw):
+        voices.append((kw["VoiceId"], kw["Engine"], kw["LanguageCode"]))
+        if kw["Engine"] == "neural":
+            raise RuntimeError("neural not here")
+        return {"AudioStream": io.BytesIO(b"ID3mp3")}
+    out = synthesize("₹170", "hi", polly)
+    assert out["voice"] == "Aditi" and out["mime"] == "audio/mpeg" and voices[0] == ("Kajal", "neural", "hi-IN")
+    assert synthesize("x", "en", lambda **kw: (_ for _ in ()).throw(RuntimeError())) is None

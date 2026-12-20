@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { explainPlan, type ExplainBody } from '../api'
+import { useEffect, useRef, useState } from 'react'
+import { explainPlan, type ExplainBody, type Explanation } from '../api'
 import { useT } from '../i18n'
 import type { FrontierPoint, Plan } from '../types'
 import { Button } from './ui'
@@ -25,17 +25,49 @@ export function explainBody(plan: Plan, p: FrontierPoint, budget: number, city: 
   }
 }
 
-/** "Explain in simple words": Amazon Bedrock rewrites the plan on screen. Hidden for good if the service fails. */
+function toUrl(a: NonNullable<Explanation['audio']>) {
+  const bin = atob(a.b64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return URL.createObjectURL(new Blob([bytes], { type: a.mime }))
+}
+
+/** Listen button for the explanation: Amazon Polly audio, played from memory. */
+function Listen({ audio }: { audio: NonNullable<Explanation['audio']> }) {
+  const t = useT()
+  const ref = useRef<HTMLAudioElement | null>(null)
+  const [playing, setPlaying] = useState(false)
+  useEffect(() => {
+    const url = toUrl(audio)
+    const el = new Audio(url)
+    el.onended = () => setPlaying(false)
+    el.onpause = () => setPlaying(false)
+    el.onplay = () => setPlaying(true)
+    ref.current = el
+    return () => { el.pause(); URL.revokeObjectURL(url) }
+  }, [audio])
+  return (
+    <button type="button" onClick={() => (playing ? ref.current?.pause() : ref.current?.play())}
+      aria-label={playing ? t('Pause', 'रोकें') : t('Listen to this', 'इसे सुनें')}
+      className="focus-ring mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 font-semibold text-cream transition hover:bg-ink/90">
+      <span aria-hidden className="text-honey">{playing ? '❚❚' : '▶'}</span>
+      {playing ? t('Pause', 'रोकें') : t('Listen', 'सुनें')}
+    </button>
+  )
+}
+
+/** "Explain in simple words": Amazon Bedrock rewrites the plan on screen and Amazon Polly reads it aloud.
+ *  Hidden for good if the service fails. */
 export function ExplainBox({ body, onUnavailable }: { body: ExplainBody; onUnavailable: () => void }) {
   const t = useT()
   const [busy, setBusy] = useState(false)
-  const [text, setText] = useState('')
+  const [res, setRes] = useState<Explanation | null>(null)
 
   async function run() {
     if (busy) return
     setBusy(true)
     try {
-      setText((await explainPlan(body)).text)
+      setRes(await explainPlan(body))
     } catch {
       onUnavailable()
     } finally {
@@ -43,10 +75,11 @@ export function ExplainBox({ body, onUnavailable }: { body: ExplainBody; onUnava
     }
   }
 
-  if (text) {
+  if (res) {
     return (
       <div className="mt-4 rounded-2xl bg-tile p-4" aria-live="polite">
-        <p className="leading-relaxed">{text}</p>
+        <p className="leading-relaxed">{res.text}</p>
+        {res.audio && <Listen audio={res.audio} />}
         <p className="mt-2 text-xs text-ink-2">{t('AI summary · numbers checked against your plan', 'AI सारांश · संख्याएँ आपके प्लान से जाँची गईं')}</p>
       </div>
     )
