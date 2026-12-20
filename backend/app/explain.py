@@ -22,21 +22,27 @@ log = logging.getLogger()
 MODEL_IDS = [m.strip() for m in os.environ.get(
     "BEDROCK_MODEL_IDS", "apac.amazon.nova-lite-v1:0,global.amazon.nova-2-lite-v1:0").split(",") if m.strip()]
 
-_RULES = (
-    "First say where most heat escapes (the first item of where_heat_escapes_most); if its cheap_fix_exists is false, "
-    "say that no cheap fix reaches it. Then name the fixes in the plan and its total cost, plan_cost_inr, in rupees (₹). "
-    "Then give the effect: heat loss falls by heat_loss_cut_percent percent, and the room at 5 am goes from "
-    "room_at_5am_without_plan_c to room_at_5am_with_plan_c °C. Finally say these are model estimates, not measurements. "
-    "If safety_rule is present, start with it. Use only the facts in the JSON and copy every number exactly as written there, "
-    "as digits. Never add any other number, product, price, health or safety claim. Plain text: no lists, headings or markdown."
-)
-SYSTEM = {
+_BASE = {
     "en": "You explain a home-warming plan to a student or family in a cold room in India. "
-          "Write three or four short sentences in plain, warm English, under eighty words. " + _RULES,
+          "Write three or four short sentences in plain, warm English, under eighty words. ",
     "hi": "You explain a home-warming plan to a student or family in a cold room in India. "
           "Write three or four short sentences in simple everyday Hindi (Devanagari script), under eighty words, "
-          "with numbers as digits 0-9. " + _RULES,
+          "with numbers as digits 0-9. ",
 }
+_RULES = (
+    "First say where most heat escapes, using biggest_heat_escape exactly as written. "
+    "Then name the fixes in the plan and its total cost, plan_cost_inr, in rupees (₹). "
+    "Then give the effect: heat loss falls by heat_loss_cut_percent percent, and the room at 5 am goes from "
+    "room_at_5am_without_plan_c to room_at_5am_with_plan_c °C. Finally say these are model estimates, not measurements. "
+    "Use only the facts in the JSON and copy every number exactly as written there, as digits. "
+    "Never add any other number, product, price, health or safety claim. Plain text: no lists, headings or markdown."
+)
+_SAFETY = " Begin with the safety_rule sentence, word for word."
+_NOFIX = (" (no cheap fix reaches it)", " (इसका कोई सस्ता उपाय नहीं)")
+
+
+def system_prompt(lang: str, facts: dict) -> str:
+    return _BASE[lang] + _RULES + (_SAFETY if "safety_rule" in facts else "")
 
 LABELS = {
     "base": ("background air leakage", "हवा का सामान्य रिसाव"),
@@ -65,7 +71,7 @@ def _num(d: dict, key: str, lo: float, hi: float, nd: int) -> float:
 def build_facts(req: dict) -> tuple[str, dict]:
     """Validate the request and return (lang, facts). Only whitelisted, range-checked fields get through."""
     lang = req.get("lang", "en")
-    if lang not in SYSTEM:
+    if lang not in _BASE:
         raise InputError(["lang must be 'en' or 'hi'"])
     hi = lang == "hi"
     titles = {f["id"]: (f["title"], f.get("title_hi") or f["title"]) for f in fix_catalogue()}
@@ -98,7 +104,9 @@ def build_facts(req: dict) -> tuple[str, dict]:
         "room_at_5am_without_plan_c": _num(req, "room_5am_before_c", -60, 60, 1),
         "room_at_5am_with_plan_c": _num(req, "room_5am_after_c", -60, 60, 1),
         "warmer_at_5am_c": {k: _num(req, f"gain_{k}_c", -5, 30, 1) for k in ("likely", "low", "high")},
-        "where_heat_escapes_most": escapes,
+        "biggest_heat_escape": (escapes[0]["where"] + ("" if escapes[0]["cheap_fix_exists"] else _NOFIX[hi])) if escapes else "",
+        "biggest_heat_escape_share_percent": escapes[0]["share_percent"] if escapes else 0,
+        "other_heat_escapes": [e["where"] for e in escapes[1:]],
         "angithi_coal_or_gas_heater_in_room": bool(req.get("combustion")),
     }
     h = req.get("heater")
@@ -151,7 +159,7 @@ def explain(lang: str, facts: dict, converse: Callable[..., dict]) -> dict:
             try:
                 resp = converse(
                     modelId=model,
-                    system=[{"text": SYSTEM[lang]}],
+                    system=[{"text": system_prompt(lang, facts)}],
                     messages=[{"role": "user", "content": [{"text": json.dumps(facts, ensure_ascii=False)}]}],
                     inferenceConfig={"maxTokens": 500, "temperature": 0.2 if attempt == 0 else 0.0},
                 )
