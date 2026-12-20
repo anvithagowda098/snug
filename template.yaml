@@ -12,8 +12,8 @@ Parameters:
     Description: Shared secret for POST /admin/run-alerts (demo trigger).
   AllowedOrigin:
     Type: String
-    Default: "*"
-    Description: Frontend origin allowed by CORS (set to the Amplify URL once known).
+    Default: https://snug.amplify.app
+    Description: Frontend origin allowed by CORS (the Amplify site).
 
 Globals:
   Function:
@@ -35,7 +35,7 @@ Resources:
         ThrottlingBurstLimit: 20
         ThrottlingRateLimit: 10
       CorsConfiguration:
-        AllowOrigins: [!Ref AllowedOrigin]
+        AllowOrigins: [!Ref AllowedOrigin, "http://localhost:5173", "http://localhost:4173"]
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [content-type, x-api-key]
         MaxAge: 600

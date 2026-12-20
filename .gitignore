@@ -9,3 +9,6 @@ dist/
 .env.*
 !.env.example
 .DS_Store
+
+# Public API base URL baked into the production build (not a secret)
+!frontend/.env.production
