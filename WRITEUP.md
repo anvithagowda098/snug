@@ -20,15 +20,17 @@ Snug takes a 60-second description of one room (presets: hostel, PG, top-floor, 
 6. Enforces a **safety rule**: with an angithi, coal or gas heater, it never suggests sealing the room and shows a carbon-monoxide warning.
 7. Emails a reminder at 4 pm on cold days that names the room's own biggest leak and its two most useful fixes.
 8. Optionally calibrates the model to two real thermometer readings.
-9. Works fully **in Hindi**, including how-to steps and errors, and accepts city names in Hindi or by old names (Bangalore, Gurgaon, Banaras).
+9. **Explains the plan in plain words** with **Amazon Bedrock** (Amazon Nova Lite), in English or Hindi, for people who don't read charts. The model only rewrites a fact sheet built from the computed plan; any reply containing a number that isn't in the plan is rejected.
+10. Works fully **in Hindi**, including how-to steps and errors, and accepts city names in Hindi or by old names (Bangalore, Gurgaon, Banaras).
 
-No LLM produces any number: the engine is deterministic Python with 64 tests (hand-calculated room, monotonicity, optimiser = brute force, safety, calibration recovery, geocoding). We also swept 446 plans across random and extreme rooms and nights (−25°C Leh, a 25°C night, a start below outdoor temperature) for crashes, over-budget plans and safety violations, and found none.
+No LLM produces any number: the engine is deterministic Python with 68 tests (hand-calculated room, monotonicity, optimiser = brute force, safety, calibration recovery, geocoding). We also swept 446 plans across random and extreme rooms and nights (−25°C Leh, a 25°C night, a start below outdoor temperature) for crashes, over-budget plans and safety violations, and found none.
 
 ## Where AWS fits
 
 - **AWS Lambda** runs the physics engine and optimiser behind **API Gateway** (HTTP API, throttled, CORS locked to the site).
 - **Amazon DynamoDB** stores saved rooms, their latest plans and an alert log.
 - **Amazon EventBridge Scheduler** runs the cold-night check every day at 16:00 IST. It re-runs each saved room against tonight's forecast and publishes to **Amazon SNS**, where a `room_id` filter policy makes sure each subscriber only gets their own room's email.
+- **Amazon Bedrock** (Amazon Nova Lite, Converse API) turns the finished plan into a short explanation in English or Hindi. We chose Nova because it needs no extra model-access forms on a new account, and kept the model ID a stack parameter.
 - **AWS Amplify Hosting** serves the React app from GitHub.
 - **AWS SAM / CloudFormation** defines all of it. **GitHub Actions** runs the tests and deploys through an **IAM OIDC** role, with no stored keys.
 
@@ -42,7 +44,9 @@ _TODO: if you have thermometer readings, add them here: time, indoor temperature
 
 ## AI tools used
 
-Claude Code (AI coding assistant) helped write the engine, tests, Lambda handlers, infrastructure templates, frontend and these docs, working with me in this repo.
+Inside the app, Amazon Bedrock (Amazon Nova Lite) writes the plain-language explanation, as above.
+
+To build it, Claude Code (AI coding assistant) helped write the engine, tests, Lambda handlers, infrastructure templates, frontend and these docs, working with me in this repo.
 
 ## What's next
 

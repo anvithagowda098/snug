@@ -148,6 +148,7 @@ def numbers_ok(text: str, facts: dict) -> bool:
 
 
 def _clean(text: str) -> str:
+    text = re.sub(r"₹\s*(-?\d+(?:[.,]\d+)?\s*°)", r"\1", text)   # a rupee sign stuck on a temperature
     return re.sub(r"[*#_`>]+", "", text).strip()
 
 

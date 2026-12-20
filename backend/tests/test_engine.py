@@ -330,3 +330,8 @@ def test_explain_falls_back_and_rejects_unchecked_replies():
         return {"output": {"message": {"content": [{"text": "Warmer by 9°C!"}]}}}
     with pytest.raises(RuntimeError):
         ex.explain("en", f, always_bad)
+
+
+def test_explain_clean_fixes_rupee_on_temperature():
+    from app.explain import _clean
+    assert _clean("**तापमान ₹16.9°C से ₹ 17.3 °C** और लागत ₹170") == "तापमान 16.9°C से 17.3 °C और लागत ₹170"
