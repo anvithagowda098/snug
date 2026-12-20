@@ -13,27 +13,29 @@ import os
 import re
 from typing import Any, Callable
 
+import logging
+
 from engine.data import fix_catalogue
 from engine.types import InputError
 
+log = logging.getLogger()
 MODEL_IDS = [m.strip() for m in os.environ.get(
     "BEDROCK_MODEL_IDS", "apac.amazon.nova-lite-v1:0,global.amazon.nova-2-lite-v1:0").split(",") if m.strip()]
 
+_RULES = (
+    "First say where most heat escapes (the first item of where_heat_escapes_most); if its cheap_fix_exists is false, "
+    "say that no cheap fix reaches it. Then name the fixes in the plan and its total cost, plan_cost_inr, in rupees (₹). "
+    "Then give the effect: heat loss falls by heat_loss_cut_percent percent, and the room at 5 am goes from "
+    "room_at_5am_without_plan_c to room_at_5am_with_plan_c °C. Finally say these are model estimates, not measurements. "
+    "If safety_rule is present, start with it. Use only the facts in the JSON and copy every number exactly as written there, "
+    "as digits. Never add any other number, product, price, health or safety claim. Plain text: no lists, headings or markdown."
+)
 SYSTEM = {
-    "en": (
-        "You explain a home-warming plan to a student or family in a cold Indian room. "
-        "Write in plain, warm, simple English, 3 or 4 short sentences, under 90 words. "
-        "Use only the facts in the JSON. Never add a number, product, price, health or safety claim that is not in it. "
-        "Write every number as digits, exactly as given. Mention the biggest place heat escapes and what the plan does about it; if it has no cheap fix, say so plainly. "
-        "Say once that these are estimates from a model, not measurements. No lists, headings or markdown."
-    ),
-    "hi": (
-        "You explain a home-warming plan to a student or family in a cold Indian room. "
-        "Write in simple everyday Hindi in Devanagari script, 3 or 4 short sentences, under 90 words. "
-        "Use only the facts in the JSON. Never add a number, product, price, health or safety claim that is not in it. "
-        "Write every number as Western digits (0-9), exactly as given. Mention the biggest place heat escapes and what the plan does about it; if it has no cheap fix, say so plainly. "
-        "Say once that these are model estimates, not measurements. No lists, headings or markdown."
-    ),
+    "en": "You explain a home-warming plan to a student or family in a cold room in India. "
+          "Write three or four short sentences in plain, warm English, under eighty words. " + _RULES,
+    "hi": "You explain a home-warming plan to a student or family in a cold room in India. "
+          "Write three or four short sentences in simple everyday Hindi (Devanagari script), under eighty words, "
+          "with numbers as digits 0-9. " + _RULES,
 }
 
 LABELS = {
@@ -161,4 +163,5 @@ def explain(lang: str, facts: dict, converse: Callable[..., dict]) -> dict:
             if text and len(text) < 1200 and numbers_ok(text, facts):
                 return {"text": text, "lang": lang, "model": model, "numbers_checked": True}
             last_error = "reply failed the number check"
+            log.info("explain: %s reply rejected: %s", model, text[:400])
     raise RuntimeError(last_error)
