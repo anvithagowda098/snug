@@ -16,6 +16,7 @@ const TITLES: Record<Stage, string> = {
   results: 'Your plan · Snug',
 }
 const STEPS = ['Describe your room', 'See where heat escapes', 'Get your plan']
+const HOOKS = ['Heater banned in your hostel?', 'Tight budget this winter?', "Just can't take the cold?"]
 
 export default function App() {
   const [stage, setStage] = useState<Stage>('landing')
@@ -54,8 +55,8 @@ export default function App() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <button type="button" onClick={() => setStage('landing')} aria-label="Snug home"
           className="focus-ring flex min-h-11 items-center gap-2.5 rounded-full pr-2 text-white">
-          <img src="/favicon.svg" alt="" className="h-9 w-9" />
-          <span className="font-display text-3xl leading-none">Snug</span>
+          <img src="/favicon.svg" alt="" className="h-10 w-10 drop-shadow-[0_0_14px_rgba(255,170,90,0.35)]" />
+          <span className="font-display text-3xl leading-none text-cream">Snug</span>
         </button>
         {stage !== 'landing' && (
           <button type="button" onClick={() => setStage('landing')}
@@ -68,11 +69,15 @@ export default function App() {
       {stage === 'landing' && (
         <>
           <main className="mx-auto flex min-h-[calc(100dvh-9rem)] max-w-4xl flex-col items-center justify-center px-5 pb-24 text-center">
-            <span className="glass-dark rounded-full px-4 py-1.5 text-xs font-medium tracking-wide text-white/90">No heater needed</span>
-            <h1 className="mt-6 font-display text-[clamp(3.4rem,11vw,7.5rem)] leading-[0.92] text-cream">
+            <h1 className="font-display text-[clamp(3.4rem,11vw,7.5rem)] leading-[0.92] text-cream">
               A warmer room,<br /><em>tonight.</em>
             </h1>
-            <p className="mt-6 max-w-md text-lg text-white/90 [text-shadow:0_1px_14px_rgba(6,24,30,0.7)]">The best cheap fixes for your room, for ₹200 or less.</p>
+            <ul aria-label="Snug is for you if" className="mt-7 flex max-w-2xl flex-wrap justify-center gap-2">
+              {HOOKS.map((h) => <li key={h} className="glass-dark rounded-full px-4 py-1.5 text-sm text-white">{h}</li>)}
+            </ul>
+            <p className="mt-6 max-w-lg text-lg text-white/90 [text-shadow:0_1px_14px_rgba(6,24,30,0.7)]">
+              Do more than tuck in. Snug finds where your room loses heat, and the best fixes for ₹200 or less.
+            </p>
             <form onSubmit={(e) => { e.preventDefault(); start({ ...DEFAULT_ROOM, city: city.trim() }) }}
               className="mt-9 flex w-full max-w-md items-center gap-2 rounded-full border border-white/25 bg-[#0b2128]/60 p-1.5 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.7)] backdrop-blur-md focus-within:border-white/60">
               <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Your city" aria-label="Your city" autoComplete="address-level2"
