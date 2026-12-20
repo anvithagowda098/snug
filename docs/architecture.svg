@@ -69,7 +69,7 @@
   <path d="M990 470 H1004 V176 H996" class="l"/><text x="938" y="236" class="lab">publish</text>
   <path d="M885 140 V78" class="l"/><text x="892" y="114" class="lab">email</text>
   <rect x="470" y="508" width="250" height="58" rx="12" class="aws"/>
-  <text x="486" y="533" class="t">Amazon Bedrock (Nova Lite)</text><text x="486" y="552" class="s">"Explain my plan" in English or Hindi</text>
+  <text x="486" y="533" class="t">Bedrock (Nova Lite) + Polly</text><text x="486" y="552" class="s">explain the plan, then read it aloud</text>
   <path d="M470 326 H456 V537 H464" class="l"/><text x="450" y="476" text-anchor="end" class="lab">facts only, reply checked</text>
   <path d="M184 540 H226" class="d"/><text x="190" y="532" class="lab">deploys</text>
 </svg>

@@ -6,7 +6,7 @@ Live app: **https://snug.amplify.app** · Demo video: _add YouTube link_
 
 Snug helps someone in a cold North Indian room (a student in a hostel or PG where heaters are banned, a family in a top-floor flat, elderly parents) stay warmer tonight with cheap fixes instead of an expensive heater. Describe one room. Snug fetches tonight's forecast, runs a small building-physics model of that room, shows **where the heat escapes**, and searches **every combination** of cheap fixes for the warmest plan at any budget from ₹0 to ₹1000+. At 4 pm on cold days it emails a reminder naming that room's own weak spot.
 
-The whole app also works **in Hindi** (the हिंदी button, or `?lang=hi`), city names can be typed in Hindi or by their old names (दिल्ली, Bangalore, Gurgaon, Banaras), and a short **research page** (`?page=research`) covers why cold matters in India. **Explain in simple words** has Amazon Bedrock reword the plan for someone who doesn't read charts.
+The whole app also works **in Hindi** (the हिंदी button, or `?lang=hi`), city names can be typed in Hindi or by their old names (दिल्ली, Bangalore, Gurgaon, Banaras), and a short **research page** (`?page=research`) covers why cold matters in India. **Explain in simple words** has Amazon Bedrock reword the plan for someone who doesn't read charts, and **Listen** has Amazon Polly read it aloud in an Indian English or Hindi voice.
 
 > Every number Snug shows is an **estimate from a simplified physics model**, not a measurement. The app says so on every screen.
 
@@ -25,7 +25,7 @@ A forecast tells you it will be 1°C tonight. It doesn't tell you that in a typi
 - **Uncertainty.** Three scenarios vary U-values, air leakage and thermal mass, so every result is a range ("+0.9°C, likely 0.7 to 1.0").
 - **Exact budget optimiser.** It returns the same answer as trying every valid combination (a test checks this against brute force), respecting options that exclude each other, such as film vs bubble wrap on the same window. Fixes on different parts of the room are grouped into independent units, and a partial plan that costs more yet removes less heat loss than another is dropped before any simulation. Fixes interact through H, so gains are **never added up**: every surviving plan is re-simulated. Even a 1.2-million-combination hall comes back in about 6 s on Lambda.
 - **Safety rule.** With an angithi, coal or gas heater, the model forces at least 1.5 air changes an hour, removes every sealing fix, and shows a carbon-monoxide warning. This is unit-tested.
-- **Explain my plan (Amazon Bedrock).** The server builds a small fact sheet from the plan on screen (fix names and leak names come from our own catalogue, never from the browser), and Amazon Nova Lite on Bedrock rewrites it in three or four plain sentences, in English or Hindi. The model computes nothing. Every number in its reply must appear in the fact sheet, or the reply is thrown away; the carbon-monoxide line and the "no cheap fix" note are decided in code, not by the model. If Bedrock is unavailable, the button disappears and nothing else changes.
+- **Explain my plan (Amazon Bedrock).** The server builds a small fact sheet from the plan on screen (fix names and leak names come from our own catalogue, never from the browser), and Amazon Nova Lite on Bedrock rewrites it in three or four plain sentences, in English or Hindi. The model computes nothing. Every number in its reply must appear in the fact sheet, or the reply is thrown away; the carbon-monoxide line and the "no cheap fix" note are decided in code, not by the model. Amazon Polly (neural voice Kajal, in `en-IN` or `hi-IN`) then reads that same checked text aloud, for elderly parents or anyone who would rather listen; it never speaks text from the browser. If Bedrock is unavailable, the button disappears; if Polly is, the text still shows.
 - **Calibration.** Two thermometer readings (bedtime and morning, no heater) fit the room's air leakage by bisection on the same night model.
 
 **Why each AWS service is there:**
@@ -38,6 +38,7 @@ A forecast tells you it will be 1°C tonight. It doesn't tell you that in a typi
 | **Amazon EventBridge Scheduler** | Fires the cold-night check every day at 16:00 `Asia/Kolkata`. |
 | **Amazon SNS** | Sends the email. Each subscription carries a **filter policy on `room_id`**, so each person only gets their own room's alert. |
 | **Amazon Bedrock** (Amazon Nova Lite) | Rewrites the computed plan in plain English or Hindi for `/explain`. Called through the Converse API with the model ID as a stack parameter. No numbers come from it. |
+| **Amazon Polly** | Reads the explanation aloud in Indian English or Hindi (neural voice, standard voice as fallback). |
 | **AWS Amplify Hosting** | Builds and serves the React app from this repo on every push. |
 | **AWS SAM / CloudFormation + IAM OIDC** | All infrastructure is code (`template.yaml`). GitHub Actions runs the tests and deploys with a short-lived OIDC role (`infra/github-oidc.yaml`), no stored AWS keys. |
 
