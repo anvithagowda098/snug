@@ -59,3 +59,13 @@ jobs:
       - name: Show outputs
         if: steps.check.outputs.ok == 'true'
         run: aws cloudformation describe-stacks --stack-name snug --region ap-south-1 --query "Stacks[0].Outputs" --output table
+      - name: Smoke-test the live API
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          URL=$(aws cloudformation describe-stacks --stack-name snug --region ap-south-1 --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          echo "API: $URL"
+          curl -sf -X POST "$URL/plan" -H 'content-type: application/json' \
+            -d '{"city":"Patna","demo":true,"exterior_walls":2,"window_groups":[{"count":1,"width_m":1.2,"height_m":1.5}]}' | head -c 200
+          echo
+          echo "Live forecast (may be rate-limited by Open-Meteo):"
+          curl -s "$URL/forecast?city=Patna" | head -c 300
