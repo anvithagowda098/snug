@@ -7,7 +7,7 @@ from typing import Optional
 
 from . import fixes as fx
 from .data import constants
-from .model import MID, Night, RoomModel, Scenario, clock_to_offset, conductance, duration_h, night_min
+from .model import MID, Night, RoomModel, Scenario, clock_to_offset, conductance, duration_h, night_min, ua_total
 
 EPS = 1e-9
 
@@ -20,18 +20,77 @@ class Evaluated:
     h: float         # conductance with these fixes, W/K
 
 
+def _units(options: list[fx.FixOption]) -> list[list[list[fx.FixOption]]]:
+    """Slots grouped into independent units: two slots share a unit when their fixes touch the same
+    leak or element. Fixes in different units change disjoint parts of the room, so their effects on
+    UA and on leakage simply add up."""
+    slot_list = list(fx.slots(options).values())
+    parent = list(range(len(slot_list)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    owner: dict[str, int] = {}
+    for i, opts in enumerate(slot_list):
+        for o in opts:
+            for target, _ in (*o.leak_remove, *o.r_add):
+                if target in owner:
+                    parent[find(i)] = find(owner[target])
+                else:
+                    owner[target] = i
+    units: dict[int, list[list[fx.FixOption]]] = {}
+    for i, opts in enumerate(slot_list):
+        units.setdefault(find(i), []).append(opts)
+    return list(units.values())
+
+
+def combination_count(options: list[fx.FixOption]) -> int:
+    """How many valid fix combinations exist (one choice or none per exclusive slot)."""
+    n = 1
+    for opts in fx.slots(options).values():
+        n *= len(opts) + 1
+    return n
+
+
 def enumerate_plans(m: RoomModel, night: Night, options: list[fx.FixOption]) -> list[Evaluated]:
-    groups = list(fx.slots(options).values())
+    """Every combination that could be the best for some budget, evaluated by simulation.
+
+    Exact, not a heuristic. Within a unit every joint choice is enumerated. Across units, a partial
+    combination is dropped only when another one costs no more (and, at equal cost, has no more
+    items) and removes at least as much UA and at least as much leakage. Such a combination can never
+    give a lower conductance H for any completion, and the night's minimum depends on the room only
+    through H, so it can never be chosen. This keeps big rooms with four window types fast.
+    """
+    ua0 = ua_total(m)
+    leak0 = sum(l.ach for l in m.leaks)
+    # state: (options, cost, n_items, UA removed, leakage removed)
+    states: list[tuple[tuple[fx.FixOption, ...], int, int, float, float]] = [((), 0, 0, 0.0, 0.0)]
+    for unit in _units(options):
+        choices = []
+        for combo in itertools.product(*[[None] + g for g in unit]):
+            chosen = tuple(o for o in combo if o is not None)
+            fixed = fx.apply(m, chosen)
+            choices.append((chosen, sum(o.cost_inr for o in chosen), len(chosen),
+                            ua0 - ua_total(fixed), leak0 - sum(l.ach for l in fixed.leaks)))
+        merged = [(a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3], a[4] + b[4]) for a in states for b in choices]
+        merged.sort(key=lambda s: (s[1], s[2], -s[3], -s[4]))
+        kept: list[tuple[tuple[fx.FixOption, ...], int, int, float, float]] = []
+        for s in merged:
+            if not any(k[3] >= s[3] - EPS and k[4] >= s[4] - EPS for k in kept):
+                kept.append(s)
+        states = kept
     base = night_min(m, night)
     cache: dict[float, float] = {}
     out: list[Evaluated] = []
-    for combo in itertools.product(*[[None] + g for g in groups]):
-        chosen = tuple(o for o in combo if o is not None)
+    for chosen, cost, _, _, _ in states:
         fixed = fx.apply(m, chosen)
         h = round(conductance(fixed), 9)
         if h not in cache:
             cache[h] = night_min(fixed, night)
-        out.append(Evaluated(chosen, sum(o.cost_inr for o in chosen), cache[h] - base, h))
+        out.append(Evaluated(chosen, cost, cache[h] - base, h))
     return out
 
 

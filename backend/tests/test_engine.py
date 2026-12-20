@@ -227,3 +227,42 @@ def test_plan_output_shape(r):
     assert abs(sum(i["share"] for i in out["breakdown"]) - 1) < 0.01
     for p in out["frontier"]:
         assert p["gain_c"]["low"] <= p["gain_c"]["mid"] <= p["gain_c"]["high"]
+
+
+# --- Geocoding --------------------------------------------------------------
+
+def _geo_stub(monkeypatch, db):
+    """db maps (name, language) to a list of geocoder results."""
+    from app import weather
+    calls = []
+
+    def fake_get(url, params):
+        calls.append((params["name"], params["language"]))
+        return {"results": db.get((params["name"], params["language"]), [])}
+    monkeypatch.setattr(weather, "_get", fake_get)
+    return calls
+
+
+def _place(name, admin1, pop=None, lat=25.0, lon=85.0):
+    return {"name": name, "admin1": admin1, "population": pop, "latitude": lat, "longitude": lon}
+
+
+def test_geocode_aliases_hindi_and_region_preference(monkeypatch):
+    from app import weather
+    calls = _geo_stub(monkeypatch, {
+        ("Bengaluru", "en"): [_place("Bengaluru", "Karnataka", 8443675)],
+        ("पटना", "hi"): [_place("पटना", "बिहार", 1684297)],
+        ("Manali", "en"): [_place("Manali", "Tamil Nadu", 35248), _place("Manali", "Himachal Pradesh", 8096)],
+        ("Kullu", "en"): [_place("Kullu", "Madhya Pradesh"), _place("Kullu", "Himachal Pradesh", 19831)],
+        ("Patna", "en"): [_place("Patna", "Bihar", 1684297)],
+    })
+    assert weather.geocode("  Bangalore ")["name"] == "Bengaluru"
+    assert weather.geocode("पटना")["region"] == "बिहार"
+    assert weather.geocode("Manali")["region"] == "Himachal Pradesh"
+    assert weather.geocode("मनाली")["region"] == "Himachal Pradesh"
+    assert weather.geocode("Kullu")["region"] == "Himachal Pradesh"
+    assert weather.geocode("Patna, Bihar")["name"] == "Patna"
+    assert ("पटना", "hi") in calls
+    with pytest.raises(InputError) as e:
+        weather.geocode("London")
+    assert "in India" in e.value.errors[0]

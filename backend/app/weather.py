@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import re
+import unicodedata
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -28,12 +30,67 @@ def _get(url: str, params: dict) -> dict:
         raise UpstreamError(f"weather service unavailable ({type(e).__name__})") from e
 
 
+# Old or common names that the geocoder misses or sends to the wrong state.
+ALIASES = {
+    "bangalore": "Bengaluru", "gurgaon": "Gurugram", "allahabad": "Prayagraj", "banaras": "Varanasi",
+    "benaras": "Varanasi", "benares": "Varanasi", "kashi": "Varanasi", "bombay": "Mumbai", "calcutta": "Kolkata",
+    "madras": "Chennai", "cochin": "Kochi", "trivandrum": "Thiruvananthapuram", "mysore": "Mysuru", "poona": "Pune",
+    "baroda": "Vadodara", "simla": "Shimla", "pondicherry": "Puducherry", "pondy": "Puducherry",
+    "mangalore": "Mangaluru", "calicut": "Kozhikode", "belgaum": "Belagavi", "gulbarga": "Kalaburagi",
+    "hubli": "Hubballi", "vizag": "Visakhapatnam", "gauhati": "Guwahati", "dehli": "Delhi", "dilli": "Delhi",
+    "dharamshala": "Dharamsala", "dharmshala": "Dharamsala", "mcleodganj": "Dharamsala", "mcleod ganj": "Dharamsala",
+    "ooty": "Udhagamandalam",
+    # Hindi spellings the geocoder's Hindi index lacks
+    "प्रयागराज": "Prayagraj", "इलाहाबाद": "Prayagraj", "गाज़ियाबाद": "Ghaziabad", "गाजियाबाद": "Ghaziabad",
+    "गुड़गांव": "Gurugram", "गुड़गाँव": "Gurugram", "गुडगांव": "Gurugram", "गुरुग्राम": "Gurugram",
+    "मनाली": "Manali", "इंदौर": "Indore", "इन्दौर": "Indore", "रांची": "Ranchi", "राँची": "Ranchi", "गया": "Gaya",
+    "भागलपुर": "Bhagalpur", "मुज़फ़्फ़रपुर": "Muzaffarpur", "मुजफ्फरपुर": "Muzaffarpur", "झांसी": "Jhansi",
+    "झाँसी": "Jhansi", "मुंबई": "Mumbai", "मुम्बई": "Mumbai", "बंबई": "Mumbai", "बम्बई": "Mumbai",
+    "दार्जिलिंग": "Darjeeling", "नैनीताल": "Nainital", "ऋषिकेश": "Rishikesh", "पानीपत": "Panipat",
+    "करनाल": "Karnal", "अंबाला": "Ambala", "अम्बाला": "Ambala", "पटियाला": "Patiala", "जालंधर": "Jalandhar",
+    "जालन्धर": "Jalandhar", "सहारनपुर": "Saharanpur", "मुरादाबाद": "Moradabad", "बनारस": "Varanasi",
+    "काशी": "Varanasi", "कलकत्ता": "Kolkata", "मद्रास": "Chennai", "बेंगलुरु": "Bengaluru", "बेंगलूरु": "Bengaluru",
+    "बंगलौर": "Bengaluru", "बैंगलोर": "Bengaluru", "कुल्लू": "Kullu", "धर्मशाला": "Dharamsala",
+    "मैकलोडगंज": "Dharamsala", "औली": "Auli",
+}
+# Famous cold towns that share a name with a bigger place elsewhere.
+PREFER_REGION = {"manali": "Himachal Pradesh", "kullu": "Himachal Pradesh", "dharamsala": "Himachal Pradesh",
+                 "auli": "Uttarakhand"}
+_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+
+
+def _fold(s: str) -> str:
+    """Lower case, accents removed, single spaces: 'Jhānsi ' -> 'jhansi'."""
+    s = unicodedata.normalize("NFKD", s)
+    return " ".join("".join(ch for ch in s if not unicodedata.combining(ch)).lower().split())
+
+
+def _pick(query: str, results: list[dict]) -> dict:
+    want = PREFER_REGION.get(_fold(query))
+    if want:
+        for r in results:
+            if r.get("admin1") == want:
+                return r
+    exact = [r for r in results if _fold(r.get("name", "")) == _fold(query)] or results
+    populated = [r for r in exact if r.get("population")]
+    return max(populated, key=lambda r: r["population"]) if populated else exact[0]
+
+
 def geocode(city: str) -> dict:
-    data = _get(GEO_URL, {"name": city, "count": 1, "language": "en", "format": "json", "countryCode": "IN"})
-    results = data.get("results") or []
+    query = " ".join(city.split()).strip(" ,.")
+    query = ALIASES.get(_fold(query), ALIASES.get(query, query))
+    hindi = bool(_DEVANAGARI.search(query))
+    params = {"count": 20, "language": "hi" if hindi else "en", "format": "json", "countryCode": "IN"}
+    results = [r for r in (_get(GEO_URL, {"name": query, **params}).get("results") or [])
+               if r.get("latitude") is not None and r.get("longitude") is not None]
+    if not results and "," in query:  # "Patna, Bihar": try the town alone
+        head = query.split(",")[0].strip()
+        query = ALIASES.get(_fold(head), head)
+        results = [r for r in (_get(GEO_URL, {"name": query, **params}).get("results") or [])
+                   if r.get("latitude") is not None and r.get("longitude") is not None]
     if not results:
-        raise InputError([f"We couldn't find '{city}'. Try the nearest larger city."])
-    r = results[0]
+        raise InputError([f"We couldn't find '{city.strip()}' in India. Try the nearest larger city."])
+    r = _pick(query, results)
     return {"name": r["name"], "region": r.get("admin1", ""), "lat": r["latitude"], "lon": r["longitude"]}
 
 

@@ -10,7 +10,7 @@ from .breakdown import breakdown
 from .data import assumptions, constants, free_tips
 from .model import (Night, RoomModel, build_model, conductance, ach_total, curve_times, overnight_min,
                     scale_leaks, scenarios, simulate, temp_at_report_hour)
-from .optimiser import Evaluated, best_index, enumerate_plans, frontier, heater_equivalence
+from .optimiser import Evaluated, best_index, combination_count, enumerate_plans, frontier, heater_equivalence
 from .types import RoomInput
 
 CHART_EVERY_MIN = 30
@@ -112,7 +112,7 @@ def build_plan(room: RoomInput, night: Night, ach_multiplier: Optional[float] = 
         "frontier": out_front,
         "best_index": best_index(front, room.budget_inr),
         "budget_inr": room.budget_inr,
-        "combinations_tested": len(plans),
+        "combinations_tested": combination_count(options),
         "warnings": safety.warnings(room),
         "safety": {"combustion": safety.is_combustion(room)},
         "free_tips": free_tips(),
