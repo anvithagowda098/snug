@@ -2,24 +2,35 @@ import { useEffect, useState } from 'react'
 import { ApiError, getPlan } from './api'
 import { Backdrop } from './components/Backdrop'
 import { Footer } from './components/Extras'
+import { Research } from './components/Research'
 import { Results } from './components/Results'
 import { RoomForm } from './components/RoomForm'
 import { Button, Card } from './components/ui'
 import { DEFAULT_ROOM, PRESETS } from './presets'
 import type { Plan, Room } from './types'
 
-type Stage = 'landing' | 'form' | 'results'
+type Stage = 'landing' | 'form' | 'results' | 'research'
 const params = new URLSearchParams(window.location.search)
 const TITLES: Record<Stage, string> = {
   landing: 'Snug: a warmer room tonight',
   form: 'Your room · Snug',
   results: 'Your plan · Snug',
+  research: 'Cold deaths in India · Snug',
 }
 const STEPS = ['Describe your room', 'See where heat escapes', 'Get your plan']
 const HOOKS = ['Heater banned in your hostel?', 'Tight budget this winter?', "Just can't take the cold?"]
 
+/** Same URL with ?page=research set or removed; other params (e.g. demo) are kept. */
+function researchUrl(on: boolean) {
+  const u = new URL(window.location.href)
+  if (on) u.searchParams.set('page', 'research'); else u.searchParams.delete('page')
+  u.hash = ''
+  return u.toString()
+}
+
 export default function App() {
-  const [stage, setStage] = useState<Stage>('landing')
+  const [stage, setStageRaw] = useState<Stage>(params.get('page') === 'research' ? 'research' : 'landing')
+  const [prev, setPrev] = useState<Stage>('landing')
   const [room, setRoom] = useState<Room>(DEFAULT_ROOM)
   const [demo, setDemo] = useState(params.get('demo') === '1')
   const [plan, setPlan] = useState<Plan | null>(null)
@@ -30,6 +41,25 @@ export default function App() {
   const [city, setCity] = useState('')
 
   useEffect(() => { window.scrollTo(0, 0); document.title = TITLES[stage] }, [stage])
+
+  // Browser Back from the research page returns to wherever the reader came from.
+  useEffect(() => {
+    const onPop = () => setStageRaw(new URLSearchParams(window.location.search).get('page') === 'research' ? 'research' : prev)
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [prev])
+
+  function setStage(s: Stage) {
+    if (stage === 'research' && s !== 'research') window.history.replaceState(null, '', researchUrl(false))
+    setStageRaw(s)
+  }
+
+  function openResearch() {
+    if (stage === 'research') return
+    setPrev(stage)
+    window.history.pushState(null, '', researchUrl(true))
+    setStageRaw('research')
+  }
 
   function start(r: Room) {
     setRoom(r); setErrors([]); setWeatherDown(false); setFormKey((k) => k + 1); setStage('form')
@@ -52,18 +82,24 @@ export default function App() {
   return (
     <div className="min-h-dvh">
       <Backdrop />
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-5 sm:px-5">
         <button type="button" onClick={() => setStage('landing')} aria-label="Snug home"
           className="focus-ring flex min-h-11 items-center gap-2.5 rounded-full pr-2 text-white">
           <img src="/favicon.svg" alt="" className="h-10 w-10 drop-shadow-[0_0_14px_rgba(255,170,90,0.35)]" />
           <span className="font-display text-3xl leading-none text-cream">Snug</span>
         </button>
-        {stage !== 'landing' && (
-          <button type="button" onClick={() => setStage('landing')}
-            className="glass-dark focus-ring min-h-11 rounded-full px-5 text-sm font-medium text-white hover:bg-white/20">
-            New room
+        <nav aria-label="Main" className="flex items-center gap-2">
+          <button type="button" onClick={openResearch} aria-current={stage === 'research' ? 'page' : undefined}
+            className={`focus-ring min-h-11 whitespace-nowrap rounded-full px-4 text-sm font-medium sm:px-5 ${stage === 'research' ? 'bg-white text-ink' : 'glass-dark text-white hover:bg-white/20'}`}>
+            Research
           </button>
-        )}
+          {(stage === 'form' || stage === 'results') && (
+            <button type="button" onClick={() => setStage('landing')}
+              className="glass-dark focus-ring min-h-11 whitespace-nowrap rounded-full px-4 text-sm font-medium text-white hover:bg-white/20 sm:px-5">
+              New room
+            </button>
+          )}
+        </nav>
       </header>
 
       {stage === 'landing' && (
@@ -109,6 +145,17 @@ export default function App() {
                   </button>
                 ))}
               </div>
+
+              <button type="button" onClick={openResearch}
+                className="focus-ring group mt-16 block w-full rounded-3xl bg-ink p-7 text-left text-white sm:p-10">
+                <span className="text-sm font-medium text-white/75">Research</span>
+                <span className="mt-2 block max-w-2xl font-display text-3xl leading-tight sm:text-5xl">
+                  For every death in India linked to heat, about <em>8</em> are linked to cold.
+                </span>
+                <span className="mt-6 inline-flex items-center gap-2 font-medium text-[#ffc074]">
+                  Read why <span aria-hidden className="transition group-hover:translate-x-1">→</span>
+                </span>
+              </button>
             </div>
             <Footer />
           </section>
@@ -134,6 +181,12 @@ export default function App() {
           <h1 className="sr-only">Your plan for tonight</h1>
           <Results key={plan.generated_at + plan.calibrated} plan={plan} room={room} demo={demo}
             onEdit={() => setStage('form')} onNew={() => setStage('landing')} onPlan={setPlan} />
+        </main>
+      )}
+
+      {stage === 'research' && (
+        <main className="mx-auto max-w-3xl px-4 pb-4">
+          <Research onStart={() => start({ ...DEFAULT_ROOM })} />
         </main>
       )}
 
