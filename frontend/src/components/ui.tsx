@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react'
 
-const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-dark'
-
 export function Card({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={`scroll-mt-4 rounded-2xl border border-line bg-white p-4 sm:p-6 ${className}`}>{children}</section>
+  return <section id={id} className={`glass scroll-mt-4 rounded-3xl p-5 sm:p-7 ${className}`}>{children}</section>
 }
 
-export function Heading({ en, hi, sub }: { en: string; hi?: string; sub?: ReactNode }) {
+export function Heading({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
     <header className="mb-4">
-      <h2 className="text-lg font-semibold leading-tight sm:text-xl">{en}</h2>
-      {hi && <p lang="hi" className="text-sm text-ink-2">{hi}</p>}
+      <h2 className="font-display text-3xl leading-tight sm:text-4xl">{children}</h2>
       {sub && <p className="mt-1 text-sm text-ink-2">{sub}</p>}
     </header>
   )
@@ -18,41 +15,40 @@ export function Heading({ en, hi, sub }: { en: string; hi?: string; sub?: ReactN
 
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'example' | 'good' | 'warn' }) {
   const cls = {
-    neutral: 'bg-sand text-ink-2',
-    example: 'bg-amber-100 text-amber-900 ring-1 ring-amber-300',
-    good: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200',
-    warn: 'bg-red-50 text-danger ring-1 ring-red-200',
+    neutral: 'bg-tile text-ink-2',
+    example: 'bg-amber-100 text-amber-900',
+    good: 'bg-emerald-100 text-emerald-900',
+    warn: 'bg-red-100 text-danger',
   }[tone]
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${cls}`}>{children}</span>
+  return <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider ${cls}`}>{children}</span>
 }
 
-/** A labelled control. `hint` sits under the control; `error` replaces it and turns the control's border red. */
-export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string; children: ReactNode }) {
+export function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
     <label className="block">
       <span className="text-sm font-medium">{label}</span>
-      <div className={`mt-1 ${error ? '[&_.box]:border-danger [&_.box]:bg-red-50/40' : ''}`}>{children}</div>
-      {error
-        ? <span className="mt-1 block text-xs font-medium text-danger">{error}</span>
-        : hint && <span className="mt-1 block text-xs text-ink-2">{hint}</span>}
+      <div className={`mt-1.5 ${error ? '[&_.box]:border-danger [&_.box]:bg-red-50' : ''}`}>{children}</div>
+      {error && <span className="mt-1 block text-sm text-danger">{error}</span>}
     </label>
   )
 }
+
+const BOX = 'box rounded-2xl border border-line bg-white/90 focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/15'
 
 export function NumberInput({ value, onChange, min, max, step = 1, suffix, prefix, label }: {
   value: number; onChange: (v: number) => void; min: number; max: number; step?: number
   suffix?: string; prefix?: string; label?: string
 }) {
   return (
-    <div className="box flex items-center rounded-xl border border-line bg-white focus-within:ring-2 focus-within:ring-ember-dark/40">
-      {prefix && <span className="pl-3 text-base text-ink-2">{prefix}</span>}
+    <div className={`flex items-center ${BOX}`}>
+      {prefix && <span className="pl-4 text-base text-ink-2">{prefix}</span>}
       <input
         type="number" inputMode="decimal" value={Number.isFinite(value) ? value : ''} min={min} max={max} step={step}
         aria-label={label}
         onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))}
-        className={`w-full min-w-0 rounded-xl bg-transparent py-2.5 text-base outline-none ${prefix ? 'pl-1.5 pr-3' : 'px-3'}`}
+        className={`w-full min-w-0 rounded-2xl bg-transparent py-3 text-base outline-none ${prefix ? 'pl-1.5 pr-4' : 'px-4'}`}
       />
-      {suffix && <span className="shrink-0 pr-3 text-sm text-ink-2">{suffix}</span>}
+      {suffix && <span className="shrink-0 pr-4 text-sm text-ink-2">{suffix}</span>}
     </div>
   )
 }
@@ -63,7 +59,7 @@ export function TextInput({ value, onChange, placeholder, type = 'text', require
   return (
     <input type={type} value={value} required={required} placeholder={placeholder} autoComplete={autoComplete} aria-label={label}
       onChange={(e) => onChange(e.target.value)}
-      className="box w-full rounded-xl border border-line bg-white px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-ember-dark/40" />
+      className={`w-full px-4 py-3 text-base outline-none placeholder:text-ink-2/70 ${BOX}`} />
   )
 }
 
@@ -76,8 +72,8 @@ export function Segmented<T extends string | number>({ value, options, onChange,
         <button
           key={String(o.value)} type="button" role="radio" aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`min-h-11 min-w-11 rounded-xl border px-3 py-2 text-sm font-medium transition ${FOCUS} ${
-            o.value === value ? 'border-ember-dark bg-ember-dark text-white' : 'border-line bg-white hover:border-ink-2'
+          className={`focus-ring min-h-11 min-w-11 rounded-full border px-4 py-2 text-sm font-medium transition ${
+            o.value === value ? 'border-ink bg-ink text-white' : 'border-line bg-white/80 hover:border-ink-2'
           }`}
         >
           {o.label}
@@ -91,7 +87,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span className="relative h-6 w-11 shrink-0 rounded-full bg-line transition peer-checked:bg-ember-dark peer-focus-visible:ring-2 peer-focus-visible:ring-ember-dark peer-focus-visible:ring-offset-2 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
+      <span className="relative h-7 w-12 shrink-0 rounded-full bg-line transition peer-checked:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ink peer-focus-visible:ring-offset-2 after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
       <span className="text-sm">{label}</span>
     </label>
   )
@@ -104,7 +100,7 @@ export function Select<T extends string | number>({ value, onChange, options, la
     <select
       value={String(value)} aria-label={label}
       onChange={(e) => onChange(options.find((o) => String(o.value) === e.target.value)!.value)}
-      className="box w-full rounded-xl border border-line bg-white px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-ember-dark/40"
+      className={`w-full px-4 py-3 text-base outline-none ${BOX}`}
     >
       {options.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}
     </select>
@@ -123,13 +119,13 @@ export function Button({ children, onClick, kind = 'primary', disabled, type = '
   type?: 'button' | 'submit'; busy?: boolean; full?: boolean
 }) {
   const cls = {
-    primary: 'bg-ember-dark text-white hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-70 px-5 py-3',
-    ghost: 'border border-line bg-white text-ink hover:border-ink-2 disabled:cursor-not-allowed disabled:opacity-50 px-5 py-3',
-    link: 'px-2 py-3 text-ember-dark underline underline-offset-4 hover:text-orange-800',
+    primary: 'bg-ember-dark text-white shadow-[0_10px_30px_-10px_rgba(194,65,12,0.8)] hover:bg-[#a8380a] disabled:cursor-not-allowed disabled:opacity-70 px-6 py-3',
+    ghost: 'border border-line bg-white/90 text-ink hover:bg-white hover:border-ink-2 disabled:cursor-not-allowed disabled:opacity-50 px-6 py-3',
+    link: 'px-3 py-3 text-ink-2 underline underline-offset-4 hover:text-ink',
   }[kind]
   return (
     <button type={type} onClick={onClick} disabled={disabled || busy} aria-busy={busy || undefined}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-base font-semibold transition ${FOCUS} ${cls} ${full ? 'w-full' : ''}`}>
+      className={`focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-full text-base font-semibold transition ${cls} ${full ? 'w-full' : ''}`}>
       {busy && <Spinner />}
       {children}
     </button>
@@ -139,8 +135,3 @@ export function Button({ children, onClick, kind = 'primary', disabled, type = '
 export const fmtC = (x: number) => `${x.toFixed(1)}°C`
 export const fmtGain = (x: number) => (x < 0.05 ? '<0.1°C' : `+${x.toFixed(1)}°C`)
 export const fmtInr = (x: number) => `₹${Math.round(x).toLocaleString('en-IN')}`
-export const fmtFeet = (m: number) => {
-  if (!Number.isFinite(m) || m <= 0) return undefined
-  const inches = Math.round(m * 39.3701)
-  return `≈ ${Math.floor(inches / 12)} ft ${inches % 12} in`
-}

@@ -1,19 +1,38 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #fffaf3;
-  --color-sand: #f5ebdd;
-  --color-line: #eadfce;
-  --color-ink: #1f1a17;
-  --color-ink-2: #6b625b;
-  --color-ember: #f47230;      /* chart series: with plan */
-  --color-ember-dark: #c2410c; /* buttons and accent text (AA on white) */
-  --color-cold: #257de0;       /* chart series: as it is */
+  --color-ink: #0e2730;        /* text on light glass */
+  --color-ink-2: #48626b;      /* secondary text, 5.5:1 on glass */
+  --color-line: #cfdde0;
+  --color-tile: #e0ebed;       /* stat tiles inside cards */
+  --color-cream: #f3ecd8;      /* display type on the night sky */
+  --color-ember: #e8601c;      /* chart series: with plan */
+  --color-ember-dark: #c2410c; /* buttons and warm numbers (AA on glass) */
+  --color-cold: #1a5fae;       /* "as it is" numbers as text */
   --color-danger: #b42318;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
 }
 
-html { background: var(--color-cream); }
+html { background: #12303a; }
 body { color: var(--color-ink); -webkit-font-smoothing: antialiased; }
 input[type="range"] { accent-color: var(--color-ember-dark); }
 .recharts-wrapper *:focus { outline: none; }
+
+/* Frosted panel over the night landscape */
+.glass {
+  background: rgb(240 246 247 / 0.88);
+  border: 1px solid rgb(255 255 255 / 0.6);
+  box-shadow: 0 24px 60px -24px rgb(4 22 28 / 0.65);
+  backdrop-filter: blur(20px) saturate(1.15);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+}
+/* Clear glass for pills that sit directly on the dark sky */
+.glass-dark {
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.28);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+/* Focus ring that shows on both dark sky and light glass */
+.focus-ring:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 6px #fff; }

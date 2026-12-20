@@ -20,19 +20,18 @@ export function ReminderBox({ room }: { room: Room }) {
     setState('busy'); setMsg('')
     try {
       const r = await saveRoom(room, email)
-      setState('done'); setMsg(r.next_step ?? 'Saved.')
+      setState('done'); setMsg(r.next_step ?? '')
     } catch (err) {
       setState('idle'); setMsg(err instanceof ApiError ? err.messages.join(' ') : "We couldn't save that. Check your connection and try again.")
     }
   }
   return (
     <Card>
-      <Heading en="Remind me on cold nights" hi="ठंडी रात की याद" sub="At 4 pm on cold days we email you this room's two most useful fixes. No account, no spam, one click to stop." />
+      <Heading sub="An email at 4 pm on cold days.">Cold-night <em>reminder</em></Heading>
       {state === 'done' ? (
-        <div role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-          <p className="font-semibold">✓ Almost done: check your inbox.</p>
-          <p className="mt-1">{msg} The email comes from AWS Notifications; look in spam if you can't see it.</p>
-        </div>
+        <p role="status" className="rounded-2xl bg-emerald-50 p-4 text-emerald-900">
+          <b>Check your inbox</b> and click <b>Confirm subscription</b> in the email from AWS.
+        </p>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row" noValidate={false}>
           <div className="flex-1"><TextInput type="email" required value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email" label="Email address" /></div>
@@ -53,7 +52,7 @@ export function CalibrateBox({ room, demo, onPlan }: { room: Room; demo: boolean
   const problem =
     !Number.isFinite(t1) || !Number.isFinite(t2) ? null
       : gapH < 3 ? 'Take the two readings at least 3 hours apart.'
-      : t2 > t1 + 0.5 ? 'Your room got warmer overnight. Calibration needs a night with no heater on between the readings.'
+      : t2 > t1 + 0.5 ? 'The room got warmer overnight. Use a night with no heater on.'
       : null
   async function submit() {
     if (problem) { setMsg(problem); return }
@@ -67,17 +66,17 @@ export function CalibrateBox({ room, demo, onPlan }: { room: Room; demo: boolean
   }
   return (
     <Card>
-      <Heading en="Have a thermometer?" hi="थर्मामीटर है?" sub="Enter two readings from last night, with no heater on in between. We fit the model to your room." />
+      <Heading sub="Two readings from last night, no heater on.">Have a <em>thermometer?</em></Heading>
       <div className="grid gap-4 sm:grid-cols-2">
         <fieldset>
-          <legend className="mb-1 text-sm font-medium">Bedtime reading</legend>
+          <legend className="mb-1.5 text-sm font-medium">Bedtime</legend>
           <div className="grid grid-cols-2 gap-2">
             <Select value={h1} onChange={setH1} options={BEDTIMES} label="Bedtime reading: time" />
             <NumberInput value={t1} onChange={setT1} min={-10} max={40} step={0.1} suffix="°C" label="Bedtime reading: temperature" />
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-1 text-sm font-medium">Morning reading</legend>
+          <legend className="mb-1.5 text-sm font-medium">Morning</legend>
           <div className="grid grid-cols-2 gap-2">
             <Select value={h2} onChange={setH2} options={MORNINGS} label="Morning reading: time" />
             <NumberInput value={t2} onChange={setT2} min={-10} max={40} step={0.1} suffix="°C" label="Morning reading: temperature" />
@@ -86,7 +85,7 @@ export function CalibrateBox({ room, demo, onPlan }: { room: Room; demo: boolean
       </div>
       <div className="mt-4">
         <Button kind="ghost" onClick={submit} busy={busy} disabled={!Number.isFinite(t1) || !Number.isFinite(t2)}>
-          {busy ? 'Fitting…' : 'Fit the model to my room'}
+          {busy ? 'Fitting…' : 'Fit to my room'}
         </Button>
       </div>
       {(msg || problem) && <p role="alert" className="mt-2 text-sm text-danger">{msg || problem}</p>}
@@ -94,17 +93,19 @@ export function CalibrateBox({ room, demo, onPlan }: { room: Room; demo: boolean
   )
 }
 
-export function Footer() {
+export function Footer({ onDark = false }: { onDark?: boolean }) {
   const [open, setOpen] = useState(false)
   const assumptions: string[] = assumptionsData.assumptions
+  const muted = onDark ? 'text-white/70' : 'text-ink-2'
+  const link = `focus-ring rounded underline underline-offset-4 ${onDark ? 'text-white' : 'text-ink'}`
   return (
-    <footer className="mt-10 border-t border-line pt-4 pb-10 text-xs text-ink-2">
-      <p>
-        Estimates from a simplified physics model, not measurements.{' '}
-        <button type="button" className="font-medium text-ember-dark underline" onClick={() => setOpen(!open)}>Assumptions →</button>
+    <footer className={`mx-auto max-w-5xl px-5 pb-10 pt-12 text-sm ${muted}`}>
+      <p className="flex flex-wrap gap-x-3 gap-y-1">
+        <span>Estimates, not measurements</span><span aria-hidden>·</span>
+        <button type="button" className={link} aria-expanded={open} onClick={() => setOpen(!open)}>Assumptions</button><span aria-hidden>·</span>
+        <span>Weather: <a className={link} href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> (CC BY 4.0)</span>
       </p>
-      {open && <ul className="mt-2 list-disc space-y-1 pl-5">{assumptions.map((a) => <li key={a}>{a}</li>)}</ul>}
-      <p className="mt-2">Weather data by <a className="underline" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a> (CC BY 4.0). Built on AWS.</p>
+      {open && <ul className="mt-3 list-disc space-y-1 pl-5">{assumptions.map((a) => <li key={a}>{a}</li>)}</ul>}
     </footer>
   )
 }

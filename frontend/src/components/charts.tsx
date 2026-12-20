@@ -5,10 +5,10 @@ import type { BreakdownItem, FrontierPoint, Plan } from '../types'
 import { fmtC, fmtGain, fmtInr } from './ui'
 
 const COLD = '#257de0'
-const EMBER = '#f47230'
-const OUTSIDE = '#8f857c'
-const GRID = '#efe6da'
-const AXIS = { fontSize: 12, fill: '#6b625b' }
+const EMBER = '#e8601c'
+const OUTSIDE = '#7b9298'
+const GRID = '#d9e4e6'
+const AXIS = { fontSize: 12, fill: '#48626b' }
 
 function outdoorAt(hourly: number[], hoursFromStart: number) {
   const i = Math.floor(hoursFromStart)
@@ -46,7 +46,7 @@ export function NightChart({ plan, point }: { plan: Plan; point: FrontierPoint }
 
   const endLabel = (name: string, color: string, dy: number) => (props: any) =>
     props.index === data.length - 1 ? (
-      <text x={props.x + 8} y={props.y + dy} fill="#1f1a17" fontSize={12} fontWeight={600} dominantBaseline="middle">
+      <text x={props.x + 8} y={props.y + dy} fill="#0e2730" fontSize={12} fontWeight={600} dominantBaseline="middle">
         <tspan fill={color}>● </tspan>{name}
       </text>
     ) : null
@@ -63,7 +63,7 @@ export function NightChart({ plan, point }: { plan: Plan; point: FrontierPoint }
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 92, bottom: 0, left: -18 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="t" tick={AXIS} tickLine={false} axisLine={{ stroke: '#d8cbb9' }} interval={5} tickFormatter={clock} />
+            <XAxis dataKey="t" tick={AXIS} tickLine={false} axisLine={{ stroke: '#bfcfd3' }} interval={5} tickFormatter={clock} />
             <YAxis domain={[lo, hi]} tick={AXIS} tickLine={false} axisLine={false} unit="°" allowDecimals={false} />
             <Tooltip content={<NightTooltip hasPlan={hasPlan} />} />
             {hasPlan && <Area dataKey="band" stroke="none" fill={EMBER} fillOpacity={0.18} isAnimationActive={false} activeDot={false} />}
@@ -89,7 +89,7 @@ function NightTooltip({ active, payload, label, hasPlan }: any) {
   if (!active || !payload?.length) return null
   const d = payload[0].payload
   return (
-    <div className="rounded-lg border border-line bg-white px-3 py-2 text-xs shadow-sm">
+    <div className="rounded-xl border border-line bg-white px-3 py-2 text-xs shadow-md">
       <div className="mb-1 font-semibold">{label}</div>
       <div className="flex justify-between gap-4"><span>Room as it is</span><span className="font-semibold">{fmtC(d.base)}</span></div>
       {hasPlan && <div className="flex justify-between gap-4"><span>With plan</span><span className="font-semibold">{fmtC(d.plan)}</span></div>}
@@ -115,8 +115,8 @@ export function EscapeChart({ items, combustion }: { items: BreakdownItem[]; com
             <span>{it.label}{note(it) && <span className="ml-2 text-xs text-ink-2">{note(it)}</span>}</span>
             <span className="font-semibold tabular-nums">{(it.share * 100).toFixed(0)}%</span>
           </div>
-          <div className="h-3 w-full rounded-full bg-sand">
-            <div className="h-3 rounded-full" style={{ width: `${Math.max(2, (it.share / max) * 100)}%`, background: it.fixable ? EMBER : '#c9bfb3' }} />
+          <div className="h-2.5 w-full rounded-full bg-tile">
+            <div className="h-2.5 rounded-full" style={{ width: `${Math.max(2, (it.share / max) * 100)}%`, background: it.fixable ? EMBER : '#a9bcc1' }} />
           </div>
         </li>
       ))}
@@ -135,15 +135,15 @@ export function FrontierChart({ frontier, selected, onSelect }: {
         <ComposedChart data={data} margin={{ top: 12, right: 16, bottom: 4, left: -12 }}
           onClick={(s: any) => { if (s && s.activeIndex != null) onSelect(Number(s.activeIndex)) }}>
           <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis dataKey="cost" type="number" domain={[0, 'dataMax']} tick={AXIS} tickLine={false} axisLine={{ stroke: '#d8cbb9' }}
+          <XAxis dataKey="cost" type="number" domain={[0, 'dataMax']} tick={AXIS} tickLine={false} axisLine={{ stroke: '#bfcfd3' }}
             tickFormatter={(v) => `₹${v}`} />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(v: number) => `+${v.toFixed(1)}°`} width={52} />
           <Tooltip content={({ active, payload }: any) => active && payload?.length ? (
-            <div className="rounded-lg border border-line bg-white px-3 py-2 text-xs shadow-sm">
+            <div className="rounded-xl border border-line bg-white px-3 py-2 text-xs shadow-md">
               <div className="font-semibold">{fmtInr(payload[0].payload.cost)} plan</div>
               <div>{fmtGain(payload[0].payload.gain)} at the coldest hour</div>
               <div className="text-ink-2">cuts heat loss {payload[0].payload.cut}%</div>
-              <div className="mt-1 text-ink-2">Tap to choose</div>
+              
             </div>) : null} />
           <Line dataKey="gain" type="stepAfter" stroke={EMBER} strokeWidth={2} isAnimationActive={false}
             dot={{ r: 4, fill: '#fff', stroke: EMBER, strokeWidth: 2 }} activeDot={{ r: 6, fill: EMBER, stroke: '#fff', strokeWidth: 2 }} />
