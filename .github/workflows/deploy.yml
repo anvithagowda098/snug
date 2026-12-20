@@ -45,6 +45,14 @@ jobs:
       - uses: aws-actions/setup-sam@v2
         if: steps.check.outputs.ok == 'true'
         with: {use-installer: true}
+      - name: Show OIDC identity (claims only, never the token)
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | python3 -c "import json,sys; print(json.load(sys.stdin)['value'])")
+          CLAIMS=$(echo "$TOKEN" | cut -d. -f2 | python3 -c "import sys,base64,json; p=sys.stdin.read().strip(); p+='='*(-len(p)%4); c=json.loads(base64.urlsafe_b64decode(p)); print(json.dumps({k:c.get(k) for k in ('sub','aud','iss')}))")
+          ROLE_SHAPE=$(echo "$ROLE_ARN" | sed -E 's/^arn:aws:iam::[0-9]{8}([0-9]{4}):role\/(.*)$/arn:aws:iam::********\1:role\/\2/')
+          echo "::warning::OIDC claims $CLAIMS"
+          echo "::warning::role secret shape: $(echo "$ROLE_SHAPE" | sed -E 's/[0-9]{4}:role/NNNN:role/') length=${#ROLE_ARN}"
       - uses: aws-actions/configure-aws-credentials@v4
         if: steps.check.outputs.ok == 'true'
         with:
