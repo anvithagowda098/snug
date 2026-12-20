@@ -4,7 +4,9 @@
 
 Live app: **https://snug.amplify.app** · Demo video: _add YouTube link_
 
-Snug helps someone in a cold North Indian room (a student in a hostel or PG where heaters are banned, a family in a top-floor flat, elderly parents) stay warmer tonight with cheap fixes instead of an expensive heater. Describe one room. Snug fetches tonight's forecast, runs a small building-physics model of that room, shows **where the heat escapes**, and tests **every combination** of cheap fixes to find the warmest plan for any budget from ₹0 to ₹1000+. At 4 pm on cold days it emails a reminder naming that room's own weak spot.
+Snug helps someone in a cold North Indian room (a student in a hostel or PG where heaters are banned, a family in a top-floor flat, elderly parents) stay warmer tonight with cheap fixes instead of an expensive heater. Describe one room. Snug fetches tonight's forecast, runs a small building-physics model of that room, shows **where the heat escapes**, and searches **every combination** of cheap fixes for the warmest plan at any budget from ₹0 to ₹1000+. At 4 pm on cold days it emails a reminder naming that room's own weak spot.
+
+The whole app also works **in Hindi** (the हिंदी button, or `?lang=hi`), city names can be typed in Hindi or by their old names (दिल्ली, Bangalore, Gurgaon, Banaras), and a short **research page** (`?page=research`) covers why cold matters in India.
 
 > Every number Snug shows is an **estimate from a simplified physics model**, not a measurement. The app says so on every screen.
 
@@ -16,12 +18,12 @@ A forecast tells you it will be 1°C tonight. It doesn't tell you that in a typi
 
 ![Snug architecture](docs/architecture.png)
 
-**The engine** (`backend/engine/`, pure Python, no AWS imports, 63 tests):
+**The engine** (`backend/engine/`, pure Python, no AWS imports, 64 tests):
 
 - **Heat loss.** `H = Σ U·A + 0.33 · ACH · V` (W/K). Air leakage is built from **named leaks** (window gaps, the door gap, open vents, background), so the breakdown can name them and fixes can remove them.
 - **Night model.** A lumped 1R1C model, `C · dT/dt = H · (T_out(t) − T) + Q`, integrated every 10 minutes from 18:00 to 07:00 against tonight's hourly forecast. Sleeping people add 70 W each; an electric heater adds its rating while it is on.
 - **Uncertainty.** Three scenarios vary U-values, air leakage and thermal mass, so every result is a range ("+0.9°C, likely 0.7 to 1.0").
-- **Exact budget optimiser.** Every valid combination of fixes is simulated (exclusive options such as "film" vs "bubble wrap" on the same window are respected). We keep the cost-vs-warmth frontier and pick the warmest plan within budget. Fixes interact through H, so gains are **never added up**; each combination is re-simulated.
+- **Exact budget optimiser.** It returns the same answer as trying every valid combination (a test checks this against brute force), respecting options that exclude each other, such as film vs bubble wrap on the same window. Fixes on different parts of the room are grouped into independent units, and a partial plan that costs more yet removes less heat loss than another is dropped before any simulation. Fixes interact through H, so gains are **never added up**: every surviving plan is re-simulated. Even a 1.2-million-combination hall comes back in about 6 s on Lambda.
 - **Safety rule.** With an angithi, coal or gas heater, the model forces at least 1.5 air changes an hour, removes every sealing fix, and shows a carbon-monoxide warning. This is unit-tested.
 - **Calibration.** Two thermometer readings (bedtime and morning, no heater) fit the room's air leakage by bisection on the same night model.
 
@@ -80,4 +82,6 @@ template.yaml      SAM: API, Lambdas, DynamoDB, SNS, Scheduler
 
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed CC BY 4.0.
 - React, Vite, Tailwind CSS and Recharts (MIT).
+- Fonts: Instrument Serif, Inter, Tiro Devanagari Hindi and Noto Sans Devanagari (SIL Open Font License), via Fontsource.
+- City search by Open-Meteo Geocoding, based on GeoNames (CC BY 4.0).
 - Built with the help of **Claude Code** (AI coding assistant) for code, tests and docs.
