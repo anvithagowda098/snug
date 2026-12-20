@@ -1,10 +1,18 @@
 import data from '../../backend/data/presets.json'
 import type { Room } from './types'
 
-export type Preset = { id: string; label: string; label_hi: string; room: Room }
+export type Preset = { id: string; label: string; label_hi: string; room: Room; blurb: string }
+
+const BLURBS: Record<string, string> = {
+  hostel: 'Delhi · gappy window, wide gap under the door',
+  pg: 'Patna · corner room, open exhaust hole',
+  top_floor: 'Lucknow · roof open to the sky, two windows',
+  parents: 'Jaipur · runs a 1 kW heater for 2 hours',
+}
 
 export const PRESETS: Preset[] = data.presets.map((p) => ({
   ...p,
+  blurb: BLURBS[p.id] ?? p.room.city,
   room: { indoor_temp_at_sunset_c: null, ...p.room } as Room,
 }))
 

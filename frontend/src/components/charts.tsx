@@ -99,14 +99,20 @@ function NightTooltip({ active, payload, label, hasPlan }: any) {
   )
 }
 
-export function EscapeChart({ items }: { items: BreakdownItem[] }) {
+const AIR_GAPS = new Set(['door_gap', 'vents'])
+
+export function EscapeChart({ items, combustion }: { items: BreakdownItem[]; combustion: boolean }) {
   const max = Math.max(...items.map((i) => i.share))
+  const note = (it: BreakdownItem) =>
+    it.fixable ? null
+      : combustion && (AIR_GAPS.has(it.id) || it.id.startsWith('window_gap') || it.id === 'safety_ventilation') ? 'kept open for safety'
+      : 'no cheap fix'
   return (
     <ul className="space-y-3">
       {items.map((it) => (
         <li key={it.id} title={`${it.label}: ${(it.share * 100).toFixed(0)}% of heat loss, about ${Math.round(it.watts_at_coldest)} W at the coldest hour`}>
           <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-            <span>{it.label}{!it.fixable && <span className="ml-2 text-xs text-ink-2">no cheap fix, see tips</span>}</span>
+            <span>{it.label}{note(it) && <span className="ml-2 text-xs text-ink-2">{note(it)}</span>}</span>
             <span className="font-semibold tabular-nums">{(it.share * 100).toFixed(0)}%</span>
           </div>
           <div className="h-3 w-full rounded-full bg-sand">
