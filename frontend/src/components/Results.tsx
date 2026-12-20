@@ -4,6 +4,7 @@ import { useLang, useT } from '../i18n'
 import type { FrontierPoint, Plan, Room } from '../types'
 import { EscapeChart, FrontierChart, NightChart } from './charts'
 import { CalibrateBox, ReminderBox } from './Extras'
+import { ExplainBox, explainBody } from './Explain'
 import { Badge, Button, Card, Heading, fmtC, fmtGain, fmtInr } from './ui'
 
 function pointFor(frontier: FrontierPoint[], budget: number) {
@@ -32,6 +33,7 @@ export function Results({ plan, room, demo, onEdit, onNew, onPlan }: {
   const maxCost = plan.frontier[plan.frontier.length - 1].cost_inr
   const sliderMax = Math.max(1000, Math.ceil(maxCost / 100) * 100)
   const [budget, setBudget] = useState(Math.min(plan.budget_inr, sliderMax))
+  const [explainOff, setExplainOff] = useState(false)
   const idx = useMemo(() => pointFor(plan.frontier, budget), [plan, budget])
   const p = plan.frontier[idx]
   const hasPlan = p.fixes.length > 0
@@ -132,6 +134,9 @@ export function Results({ plan, room, demo, onEdit, onNew, onPlan }: {
         )}
 
         {heater && <p className="mt-4 text-sm">{heater}</p>}
+        {hasPlan && !explainOff && (
+          <ExplainBox key={`${plan.generated_at}|${idx}|${budget}|${lang}`} body={explainBody(plan, p, budget, city, lang)} onUnavailable={() => setExplainOff(true)} />
+        )}
         <div className="mt-5 flex flex-wrap gap-2">
           <Button kind="ghost" onClick={() => scrollTo('budget')}>{t('Change budget', 'बजट बदलें')}</Button>
           <Button kind="ghost" onClick={onEdit}>{t('Edit room', 'कमरा बदलें')}</Button>

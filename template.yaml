@@ -2,7 +2,8 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >-
   Snug: make your room warmer tonight on a small budget. HTTP API + Lambda (physics engine),
-  DynamoDB (rooms, plans, alert log), EventBridge Scheduler + SNS (4 pm cold-night email).
+  DynamoDB (rooms, plans, alert log), EventBridge Scheduler + SNS (4 pm cold-night email),
+  Bedrock (plain-language explanation of a computed plan).
 
 Parameters:
   AdminApiKey:
@@ -10,6 +11,10 @@ Parameters:
     NoEcho: true
     MinLength: 12
     Description: Shared secret for POST /admin/run-alerts (demo trigger).
+  BedrockModelIds:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0,global.amazon.nova-2-lite-v1:0
+    Description: Bedrock model or inference-profile IDs for POST /explain, tried in order.
   AllowedOrigin:
     Type: String
     Default: https://snug.amplify.app
@@ -69,6 +74,25 @@ Resources:
       Handler: functions.plan.handler
       Events:
         Post: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /plan, Method: POST}}
+
+  ExplainFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.explain.handler
+      Timeout: 25
+      Environment:
+        Variables:
+          BEDROCK_MODEL_IDS: !Ref BedrockModelIds
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*"
+                - "arn:aws:bedrock:*::foundation-model/amazon.nova-*"
+                - "arn:aws:bedrock:::foundation-model/amazon.nova-*"
+      Events:
+        Post: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /explain, Method: POST}}
 
   CalibrateFunction:
     Type: AWS::Serverless::Function

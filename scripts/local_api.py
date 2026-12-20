@@ -10,10 +10,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
-from functions import calibrate, forecast, plan  # noqa: E402
+from functions import calibrate, explain, forecast, plan  # noqa: E402
 
 ROUTES = {("GET", "/forecast"): forecast.handler, ("POST", "/plan"): plan.handler,
-          ("POST", "/calibrate"): calibrate.handler}
+          ("POST", "/calibrate"): calibrate.handler, ("POST", "/explain"): explain.handler}
 
 
 class H(BaseHTTPRequestHandler):

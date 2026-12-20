@@ -36,3 +36,13 @@ export const calibrate = (room: Room, demo: boolean, readings: Reading[]) =>
   post<Plan>('/calibrate', { ...room, demo, readings })
 export const saveRoom = (room: Room, email: string) =>
   post<{ room_id: string; subscription: string | null; next_step: string | null }>('/rooms', { ...room, email })
+
+export type ExplainBody = {
+  lang: 'en' | 'hi'; city: string; outdoor_low_c: number; budget_inr: number; plan_cost_inr: number
+  heat_loss_cut_pct: number; room_5am_before_c: number; room_5am_after_c: number
+  gain_likely_c: number; gain_low_c: number; gain_high_c: number
+  fixes: { id: string; cost_inr: number }[]; breakdown: { id: string; share_pct: number; fixable: boolean }[]
+  heater: { mode: 'saving'; hours: number; inr: number } | { mode: 'equivalent'; kw: number; hours: number }
+  combustion: boolean
+}
+export const explainPlan = (body: ExplainBody) => post<{ text: string; model: string }>('/explain', body)
