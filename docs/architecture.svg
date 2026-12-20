@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 600" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#6b625b"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#eadfce;stroke-width:1.5}
+      .aws{fill:#fff7ef;stroke:#f47230;stroke-width:1.5}
+      .t{font-size:15px;font-weight:600;fill:#1f1a17}
+      .s{font-size:12px;fill:#6b625b}
+      .l{stroke:#6b625b;stroke-width:1.5;fill:none;marker-end:url(#a)}
+      .d{stroke:#6b625b;stroke-width:1.5;fill:none;stroke-dasharray:5 4;marker-end:url(#a)}
+      .lab{font-size:11px;fill:#6b625b}
+      .zone{fill:none;stroke:#f47230;stroke-width:1.2;stroke-dasharray:6 5;opacity:.7}
+    </style>
+  </defs>
+  <rect width="1040" height="600" fill="#fffaf3"/>
+  <text x="24" y="36" font-size="22" font-weight="700" fill="#1f1a17">Snug architecture</text>
+  <text x="24" y="58" class="s">Every number comes from the pure-Python engine inside Lambda. No LLM is involved in any number.</text>
+
+  <!-- inbox (outside AWS) -->
+  <rect x="690" y="14" width="300" height="58" rx="12" class="box"/>
+  <text x="706" y="38" class="t">Student's email inbox</text>
+  <text x="706" y="58" class="s">"Cold night (1°C): seal the gaps before bed"</text>
+
+  <rect x="210" y="100" width="806" height="476" rx="16" class="zone"/>
+  <text x="226" y="122" font-size="13" font-weight="700" fill="#c2410c">AWS · ap-south-1 (Mumbai) · all defined in SAM / CloudFormation</text>
+
+  <!-- external, left -->
+  <rect x="24" y="150" width="160" height="70" rx="12" class="box"/>
+  <text x="40" y="180" class="t">Student's phone</text><text x="40" y="200" class="s">browser</text>
+  <rect x="24" y="410" width="160" height="70" rx="12" class="box"/>
+  <text x="40" y="440" class="t">Open-Meteo</text><text x="40" y="460" class="s">forecast (CC BY 4.0)</text>
+  <rect x="24" y="512" width="160" height="56" rx="12" class="box"/>
+  <text x="40" y="537" class="t">GitHub Actions</text><text x="40" y="555" class="s">tests, then sam deploy</text>
+
+  <!-- column 2 -->
+  <rect x="232" y="140" width="210" height="64" rx="12" class="aws"/>
+  <text x="248" y="167" class="t">Amplify Hosting</text><text x="248" y="186" class="s">React app, built from GitHub</text>
+  <rect x="232" y="246" width="210" height="64" rx="12" class="aws"/>
+  <text x="248" y="273" class="t">API Gateway</text><text x="248" y="292" class="s">HTTP API · CORS · throttling</text>
+
+  <!-- column 3 -->
+  <rect x="470" y="200" width="250" height="150" rx="12" class="aws"/>
+  <text x="486" y="228" class="t">AWS Lambda (Python 3.12)</text>
+  <text x="486" y="250" class="s">/plan  /forecast  /calibrate</text>
+  <text x="486" y="268" class="s">/rooms  /admin/run-alerts</text>
+  <rect x="486" y="282" width="218" height="52" rx="8" fill="#fff" stroke="#eadfce"/>
+  <text x="498" y="303" font-size="12" font-weight="600" fill="#1f1a17">engine/ (pure Python, tested)</text>
+  <text x="498" y="321" class="s">1R1C night model · exact optimiser</text>
+  <rect x="470" y="420" width="250" height="70" rx="12" class="aws"/>
+  <text x="486" y="448" class="t">EventBridge Scheduler</text><text x="486" y="468" class="s">every day 16:00 Asia/Kolkata</text>
+
+  <!-- column 4 -->
+  <rect x="780" y="140" width="210" height="72" rx="12" class="aws"/>
+  <text x="796" y="168" class="t">Amazon SNS</text><text x="796" y="188" class="s">email · filter policy on room_id</text><text x="796" y="203" class="s">(you get only your own room)</text>
+  <rect x="780" y="262" width="210" height="76" rx="12" class="aws"/>
+  <text x="796" y="290" class="t">DynamoDB</text><text x="796" y="310" class="s">rooms · plans · alert log</text><text x="796" y="326" class="s">(single table)</text>
+  <rect x="780" y="420" width="210" height="76" rx="12" class="aws"/>
+  <text x="796" y="448" class="t">coldNightCheck</text><text x="796" y="468" class="s">Lambda: re-runs every saved</text><text x="796" y="484" class="s">room for tonight's forecast</text>
+
+  <!-- arrows -->
+  <path d="M184 172 H226" class="l"/><text x="190" y="165" class="lab">opens</text>
+  <path d="M104 220 V278 H226" class="l"/><text x="112" y="270" class="lab">room JSON</text>
+  <path d="M442 278 H464" class="l"/>
+  <path d="M470 340 C380 360 260 400 190 435" class="d"/><text x="300" y="420" class="lab">tonight's hourly temps</text>
+  <path d="M720 214 H750 V176 H774" class="l"/><text x="724" y="168" class="lab">subscribe</text>
+  <path d="M720 300 H774" class="l"/><text x="728" y="293" class="lab">save room</text>
+  <path d="M720 455 H774" class="l"/><text x="726" y="448" class="lab">trigger</text>
+  <path d="M885 420 V344" class="l"/><text x="892" y="390" class="lab">read rooms, log alert</text>
+  <path d="M990 470 H1004 V176 H996" class="l"/><text x="938" y="236" class="lab">publish</text>
+  <path d="M885 140 V78" class="l"/><text x="892" y="114" class="lab">email</text>
+  <path d="M184 540 H226" class="d"/><text x="190" y="532" class="lab">deploys</text>
+</svg>
