@@ -6,18 +6,24 @@
   --color-line: #cfdde0;
   --color-tile: #e0ebed;       /* stat tiles inside cards */
   --color-cream: #f3ecd8;      /* display type on the night sky */
-  --color-ember: #e8601c;      /* chart series: with plan */
-  --color-ember-dark: #c2410c; /* buttons and warm numbers (AA on glass) */
+  --color-honey: #ffb45c;      /* primary buttons: the lit window's glow (ink text 8.8:1) */
+  --color-honey-hover: #ffc57e;
+  --color-amber: #b86e00;      /* chart series "with plan", warm bars (3.4:1 on glass) */
+  --color-amber-ink: #8a5000;  /* warm text and markers on glass (5.6:1) */
   --color-cold: #1a5fae;       /* "as it is" numbers as text */
-  --color-danger: #b42318;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
-  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --color-danger: #b42318;     /* form errors only */
+  --font-sans: "Inter Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --font-display: "Instrument Serif", "Tiro Devanagari Hindi", Georgia, "Times New Roman", serif;
 }
 
 html { background: #12303a; }
 body { color: var(--color-ink); -webkit-font-smoothing: antialiased; }
-input[type="range"] { accent-color: var(--color-ember-dark); }
+input[type="range"] { accent-color: var(--color-amber); }
 .recharts-wrapper *:focus { outline: none; }
+
+/* Devanagari needs room above and below the line for matras. */
+html:lang(hi) h1, html:lang(hi) h2, html:lang(hi) h3 { line-height: 1.3; }
+html:lang(hi) .font-display { letter-spacing: 0; }
 
 /* Frosted panel over the night landscape */
 .glass {
@@ -36,3 +42,47 @@ input[type="range"] { accent-color: var(--color-ember-dark); }
 }
 /* Focus ring that shows on both dark sky and light glass */
 .focus-ring:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 6px #fff; }
+
+/*
+ * Motion. Only transform and opacity, so the browser can run it off the main thread.
+ * Scroll effects use CSS scroll timelines: no JavaScript, and browsers without them simply show
+ * everything in place. Everything is off for people who ask for reduced motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+  .lift { transition: transform 0.25s ease, background-color 0.2s ease, box-shadow 0.25s ease; }
+  .lift:hover { transform: translateY(-3px); }
+  .bd-drift { animation: drift 46s ease-in-out infinite alternate; }
+  .bd-drift-slow { animation: drift 70s ease-in-out infinite alternate-reverse; }
+  .bd-glow { animation: glow 5s ease-in-out infinite; }
+
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+    .grow {
+      transform-origin: left center;
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 35%;
+    }
+  }
+  @supports (animation-timeline: scroll()) {
+    .bd-far { animation: par-far linear both; animation-timeline: scroll(root); }
+    .bd-mid { animation: par-mid linear both; animation-timeline: scroll(root); }
+    .bd-near { animation: par-near linear both; animation-timeline: scroll(root); }
+    .bd-sky { animation: par-sky linear both; animation-timeline: scroll(root); }
+  }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes reveal { from { opacity: 0; transform: translateY(28px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0.02); } to { transform: scaleX(1); } }
+@keyframes drift { from { transform: translateX(-70px); } to { transform: translateX(70px); } }
+@keyframes glow { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+@keyframes par-sky { to { transform: translateY(-24px); } }
+@keyframes par-far { to { transform: translateY(-40px); } }
+@keyframes par-mid { to { transform: translateY(-75px); } }
+@keyframes par-near { to { transform: translateY(-120px); } }

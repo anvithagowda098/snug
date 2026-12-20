@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 
-export function Card({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={`glass scroll-mt-4 rounded-3xl p-5 sm:p-7 ${className}`}>{children}</section>
+/** Frosted card. Fades up as it scrolls into view unless `still` (for cards whose content swaps in place). */
+export function Card({ children, className = '', id, still }: { children: ReactNode; className?: string; id?: string; still?: boolean }) {
+  return <section id={id} className={`glass ${still ? '' : 'reveal'} scroll-mt-4 rounded-3xl p-5 sm:p-7 ${className}`}>{children}</section>
 }
 
 export function Heading({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
@@ -18,7 +19,7 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
     neutral: 'bg-tile text-ink-2',
     example: 'bg-amber-100 text-amber-900',
     good: 'bg-emerald-100 text-emerald-900',
-    warn: 'bg-red-100 text-danger',
+    warn: 'bg-amber-100 text-amber-900',
   }[tone]
   return <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider ${cls}`}>{children}</span>
 }
@@ -119,7 +120,7 @@ export function Button({ children, onClick, kind = 'primary', disabled, type = '
   type?: 'button' | 'submit'; busy?: boolean; full?: boolean
 }) {
   const cls = {
-    primary: 'bg-ember-dark text-white shadow-[0_10px_30px_-10px_rgba(194,65,12,0.8)] hover:bg-[#a8380a] disabled:cursor-not-allowed disabled:opacity-70 px-6 py-3',
+    primary: 'bg-honey text-ink shadow-[0_10px_34px_-10px_rgba(255,170,80,0.9)] hover:bg-honey-hover hover:shadow-[0_12px_40px_-8px_rgba(255,180,92,1)] disabled:cursor-not-allowed disabled:opacity-70 px-6 py-3',
     ghost: 'border border-line bg-white/90 text-ink hover:bg-white hover:border-ink-2 disabled:cursor-not-allowed disabled:opacity-50 px-6 py-3',
     link: 'px-3 py-3 text-ink-2 underline underline-offset-4 hover:text-ink',
   }[kind]
