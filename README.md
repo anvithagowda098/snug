@@ -2,7 +2,7 @@
 
 **Make your room warmer tonight, on a ₹200 budget.**
 
-Live app: **https://snug.amplify.app** · Demo video: _add YouTube link_
+Live app: **https://snug.amplify.app** · Demo video: **https://youtu.be/-IW2Y0MQZT0**
 
 Snug helps someone in a cold North Indian room (a student in a hostel or PG where heaters are banned, a family in a top-floor flat, elderly parents) stay warmer tonight with cheap fixes instead of an expensive heater. Describe one room. Snug fetches tonight's forecast, runs a small building-physics model of that room, shows **where the heat escapes**, and searches **every combination** of cheap fixes for the warmest plan at any budget from ₹0 to ₹1000+. At 4 pm on cold days it emails a reminder naming that room's own weak spot.
 
@@ -10,15 +10,19 @@ The whole app also works **in Hindi** (the हिंदी button, or `?lang=hi`
 
 > Every number Snug shows is an **estimate from a simplified physics model**, not a measurement. The app says so on every screen.
 
+![Snug's plan for a top-floor room in Lucknow: ₹490, 24% less heat loss, 15.2°C at 5 am](docs/plan.jpg)
+
+*The live app on 30 December 2026: a top-floor room in Lucknow, on a ₹500 budget.*
+
 ## Why a weather app isn't enough
 
-A forecast tells you it will be 1°C tonight. It doesn't tell you that in a typical hostel room the window gaps and the gap under the door are a quarter of the heat loss, that a free rolled towel beats a ₹150 stopper per rupee, or that ₹490 of thermocol cuts heat loss by a quarter. Snug answers "what should I do about my room, tonight, with the money I have?"
+A forecast tells you it will be 1°C tonight. It doesn't tell you that in a typical hostel room the window gaps and the gap under the door are a quarter of the heat loss, that a free rolled towel beats a ₹150 stopper per rupee, or that ₹490 of tape, thermocol panels and vent covers cuts a top-floor room's heat loss by about a quarter. Snug answers "what should I do about my room, tonight, with the money I have?"
 
 ## How it works
 
 ![Snug architecture](docs/architecture.png)
 
-**The engine** (`backend/engine/`, pure Python, no AWS imports, 68 tests in all):
+**The engine** (`backend/engine/`, pure Python, no AWS imports; 69 tests cover it and the handlers):
 
 - **Heat loss.** `H = Σ U·A + 0.33 · ACH · V` (W/K). Air leakage is built from **named leaks** (window gaps, the door gap, open vents, background), so the breakdown can name them and fixes can remove them.
 - **Night model.** A lumped 1R1C model, `C · dT/dt = H · (T_out(t) − T) + Q`, integrated every 10 minutes from 18:00 to 07:00 against tonight's hourly forecast. Sleeping people add 70 W each; an electric heater adds its rating while it is on.
@@ -42,9 +46,19 @@ A forecast tells you it will be 1°C tonight. It doesn't tell you that in a typi
 | **AWS Amplify Hosting** | Builds and serves the React app from this repo on every push. |
 | **AWS SAM / CloudFormation + IAM OIDC** | All infrastructure is code (`template.yaml`). GitHub Actions runs the tests and deploys with a short-lived OIDC role (`infra/github-oidc.yaml`), no stored AWS keys. |
 
+## What has been checked
+
+| | Status |
+|---|---|
+| **The calculation** | 69 tests pass, including a room worked out by hand and a comparison with trying every combination. |
+| **The material and fix values** | 28 are still marked `TODO: verify` in `backend/data/*.json`. 15 have now been compared with published figures. Most are close, but the bare concrete roof looks too low for cold nights. Using published roof and brick values, the four sample rooms still get the same recommended fixes. |
+| **A real room** | **Not checked yet.** No prediction has been compared with a thermometer. |
+
+The figures, sources and gaps are in [docs/CHECKS.md](docs/CHECKS.md).
+
 ## Assumptions and limitations
 
-- Material U-values and fix effects are engineering approximations; each value in `backend/data/*.json` carries a `source` field, several still marked `TODO: verify`.
+- Material U-values, air-leakage rates, fix effects and fix prices are approximations. Leakage rates are the least certain: a quick search found no measurements for Indian rooms like these.
 - Heat lost through the floor and to neighbouring rooms is ignored. Windows are assumed to be in outside walls.
 - If no indoor reading is given, the room at 18:00 is **assumed** to be 2°C above the day's mean outdoor temperature (or above the 18:00 outdoor temperature, if higher). This assumption moves the 5 am number more than any fix, so the app labels it and asks for a thermometer reading.
 - Walls and furniture hold a lot of heat, so one night's gain is modest: about +0.1 to +1°C at the 5 am low for the preset rooms at their budgets (less on the very coldest nights when the room starts cold). The share of heat loss cut is steadier, 15–25% within budget and up to 46% with every fix. That is why the headline is the **% of heat loss cut**, with degrees second.
